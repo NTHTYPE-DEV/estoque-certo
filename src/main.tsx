@@ -6,6 +6,7 @@ import type {Session} from '@supabase/supabase-js'
 import {supabase,configured} from './supabase'
 import {type Material,type Supplier,type Offer,type Movement,validateMaterial,nextStock,unitPrice,need,priority,num,money} from './domain'
 import './style.css'
+import './login.css'
 
 const db=supabase
 const navigation=[['/', 'Visão geral',LayoutDashboard],['/materiais','Materiais',Boxes],['/movimentacoes','Movimentações',ArrowLeftRight],['/reposicao','Reposição',ClipboardList],['/fornecedores','Fornecedores',Truck],['/comparar','Comparar preços',Scale]] as const
@@ -22,9 +23,26 @@ function App(){
  return <BrowserRouter><Workspace session={session}/></BrowserRouter>
 }
 function Brand(){return <div className="brand"><span className="brand-icon"><PackageCheck size={22}/></span><span>estoque<span className="brand-accent">certo</span><small>GESTÃO INTELIGENTE</small></span></div>}
-function Login(){const [error,setError]=useState(''),[busy,setBusy]=useState(false)
- async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError('');const f=new FormData(e.currentTarget);const {error}=await db!.auth.signInWithPassword({email:field(f,'email'),password:field(f,'password')});if(error)setError('Não foi possível entrar. Confira seu e-mail e senha.');setBusy(false)}
- return <div className="login-screen"><div className="login-intro"><Brand/><div><p className="eyebrow">ESTOQUE CERTO</p><h1>Decisões melhores começam com um estoque organizado.</h1><p>Controle materiais, identifique prioridades e compare fornecedores em um só lugar.</p></div><small>Projeto Integrador · IFSC</small></div><div className="login-area"><form className="login-form" onSubmit={submit}><p className="eyebrow">BEM-VINDO</p><h2>Entrar na sua conta</h2><p>Acesse o painel para acompanhar seu estoque.</p><label>E-mail<input name="email" type="email" required autoComplete="email" placeholder="seu@email.com"/></label><label>Senha<input name="password" type="password" required autoComplete="current-password" placeholder="Sua senha"/></label>{error&&<div className="notice error" role="alert">{error}</div>}<button disabled={busy} className="button primary">{busy?'Entrando...':'Entrar'}</button><small>Seu usuário deve ser criado pelo administrador no Supabase.</small></form></div></div>
+function Login(){
+ const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[creating,setCreating]=useState(false)
+ async function submit(e:React.FormEvent<HTMLFormElement>){
+  e.preventDefault();setBusy(true);setError('');setNotice('')
+  const f=new FormData(e.currentTarget),email=field(f,'email'),password=field(f,'password')
+  try {
+   if(creating){
+    if(password.length<6) throw new Error('Use uma senha com pelo menos 6 caracteres.')
+    const {data,error}=await db!.auth.signUp({email,password})
+    if(error) throw error
+    if(!data.session) setNotice('Cadastro solicitado. Confira seu e-mail para confirmar a conta; depois entre.')
+    else setNotice('Conta criada com sucesso.')
+   } else {
+    const {error}=await db!.auth.signInWithPassword({email,password})
+    if(error) throw error
+   }
+  } catch(e){setError(creating?'Não foi possível cadastrar. Confira o e-mail, a senha e se o cadastro está habilitado no Supabase.':'Não foi possível entrar. Confira seu e-mail e senha.')}
+  finally{setBusy(false)}
+ }
+ return <div className="login-screen"><div className="login-intro"><Brand/><div><p className="eyebrow">ESTOQUE CERTO</p><h1>Decisões melhores começam com um estoque organizado.</h1><p>Controle materiais, identifique prioridades e compare fornecedores em um só lugar.</p></div><small>Projeto Integrador · IFSC</small></div><div className="login-area"><form className="login-form" onSubmit={submit}><p className="eyebrow">BEM-VINDO</p><h2>{creating?'Criar sua conta':'Entrar na sua conta'}</h2><p>{creating?'Use seu e-mail para começar a organizar seus materiais.':'Acesse o painel para acompanhar seu estoque.'}</p><label>E-mail<input name="email" type="email" required autoComplete="email" placeholder="seu@email.com"/></label><label>Senha<input name="password" type="password" required minLength={creating?6:1} autoComplete={creating?'new-password':'current-password'} placeholder="Sua senha"/></label>{error&&<div className="notice error" role="alert">{error}</div>}{notice&&<div className="notice success" role="status">{notice}</div>}<button disabled={busy} className="button primary">{busy?'Aguarde...':creating?'Criar conta':'Entrar'}</button><button className="login-switch" type="button" onClick={()=>{setCreating(!creating);setError('');setNotice('')}}>{creating?'Já tenho conta. Entrar':'Primeiro acesso? Criar conta'}</button></form></div></div>
 }
 function Workspace({session}:{session:Session}){
  const [materials,setMaterials]=useState<Material[]>([]),[suppliers,setSuppliers]=useState<Supplier[]>([]),[offers,setOffers]=useState<Offer[]>([]),[movements,setMovements]=useState<Movement[]>([]),[message,setMessage]=useState(''),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[modal,setModal]=useState(''),[editing,setEditing]=useState<Material|null>(null),[editingSupplier,setEditingSupplier]=useState<Supplier|null>(null),[menu,setMenu]=useState(false)
@@ -65,3 +83,4 @@ function RecordForm({type,editing,editingSupplier,materials,suppliers,busy,submi
  </div>{formError&&<div className="notice error" role="alert">{formError}</div>}<div className="modal-actions"><button type="button" className="button secondary" onClick={close}>Cancelar</button><button className="button primary" disabled={busy}>{busy?'Salvando...':'Salvar'}</button></div></form>}
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>)
+
