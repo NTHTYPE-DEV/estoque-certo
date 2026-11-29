@@ -93,7 +93,7 @@ function BulkImport({onDone}:{onDone:()=>void}){
    if(!headers.includes('codigo')||!headers.includes('nome')||!headers.includes('unidade'))throw new Error('A planilha precisa das colunas codigo, nome e unidade.')
    if(rows.length>1000)throw new Error('Importe até 1000 materiais por arquivo.')
    const materiais=rows.map((row,i)=>{
-    const decimal=(name:string)=>Number(field(row,name).replace(',','.'))||0
+    const decimal=(name:string)=>{const raw=field(row,name);return raw?Number(raw.replace(',','.')):0}
     if(!field(row,'codigo')||!field(row,'nome')||!field(row,'unidade'))throw new Error('Linha '+(i+2)+': informe código, nome e unidade.')
     if(!Number.isFinite(decimal('minimo'))||decimal('minimo')<0||!Number.isFinite(decimal('saldo_inicial'))||decimal('saldo_inicial')<0)throw new Error('Linha '+(i+2)+': saldo e mínimo devem ser positivos.')
     return {code:field(row,'codigo'),name:field(row,'nome'),unit:field(row,'unidade'),category:field(row,'categoria'),description:field(row,'descricao'),location:field(row,'localizacao'),minimum:decimal('minimo'),saldo_inicial:decimal('saldo_inicial')}
