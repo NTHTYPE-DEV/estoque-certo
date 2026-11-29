@@ -6,6 +6,6 @@ export function validateMaterial(name:string, unit:string, minimum:number) { if(
 export function nextStock(current:number, kind:'entrada'|'saída', amount:number) { if(!Number.isFinite(amount)||amount<=0) throw new Error('Informe uma quantidade maior que zero.'); if(kind==='saída' && amount>current) throw new Error('Quantidade maior que o estoque disponível.'); return kind==='entrada'?current+amount:current-amount }
 export function unitPrice(price:number, quantity:number) { if(!Number.isFinite(price)||price<0||!Number.isFinite(quantity)||quantity<=0) throw new Error('Preço ou quantidade inválida.'); return price/quantity }
 export function need(m:Material) { return Number(m.minimum)>0 && Number(m.quantity)<Number(m.minimum) }
-export function priority(m:Material) { return Number(m.quantity)<=Number(m.minimum)*0.25?'Urgente':'Atenção' }
+export function priority(m:Material) { const minimum=Number(m.minimum); return minimum>0&&Number(m.quantity)<=minimum*0.25?'Urgente':'Atenção' }
 export const num = (n:number|string) => Number(n).toLocaleString('pt-BR',{maximumFractionDigits:3})
 export const money = (n:number) => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:4})
