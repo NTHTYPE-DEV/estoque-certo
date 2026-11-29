@@ -28,7 +28,7 @@ Para publicar a API Python, veja [api_backend/README.md](api_backend/README.md).
 
 ## Login e redirecionamento
 
-No Supabase, em **Authentication → URL Configuration**, defina **Site URL** como `https://estoque-certo-ifsc.vercel.app` e adicione `https://estoque-certo-ifsc.vercel.app/**` às URLs de redirecionamento. Isso evita que e-mails de confirmação apontem para `localhost:3000`. A configuração do painel ainda precisa ser conferida no projeto publicado.
+No Supabase, em **Authentication → URL Configuration**, a **Site URL** está configurada como `https://estoque-certo-ifsc.vercel.app` e `https://estoque-certo-ifsc.vercel.app/**` está na lista de redirecionamento. Ambas foram conferidas no painel publicado em 29/11/2026; links novos de confirmação devem voltar ao site.
 
 ## Regras e limites
 
