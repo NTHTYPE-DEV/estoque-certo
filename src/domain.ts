@@ -9,3 +9,4 @@ export function need(m:Material) { return Number(m.minimum)>0 && Number(m.quanti
 export function priority(m:Material) { const minimum=Number(m.minimum); return minimum>0&&Number(m.quantity)<=minimum*0.25?'Urgente':'Atenção' }
 export const num = (n:number|string) => Number(n).toLocaleString('pt-BR',{maximumFractionDigits:3})
 export const money = (n:number) => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:4})
+export function estimateConsumption(material:Material,movements:Movement[],windowDays=30){const now=Date.now(),start=now-windowDays*86400000;const consumed=movements.reduce((sum,m)=>{const at=new Date(m.created_at).getTime();return m.material_id===material.id&&m.kind==='saída'&&at>=start&&at<=now?sum+Number(m.quantity):sum},0);const dailyAverage=consumed/windowDays;return {consumed,dailyAverage,daysUntilEmpty:dailyAverage>0?Number(material.quantity)/dailyAverage:null}}
