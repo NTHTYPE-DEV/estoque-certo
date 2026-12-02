@@ -44,3 +44,15 @@ h1,h2{color:#402a2d}
 
 /* Um botão indisponível não representa uma operação em andamento. */
 button:disabled{cursor:not-allowed}
+
+/* Leitura e navegação por teclado em telas menores. */
+body{font-size:16px}
+td,.panel-title a,.link,.actions button,.hint{font-size:14px}
+.sidebar{overflow-y:auto}
+:where(button,a,select,input):focus-visible{outline:3px solid #f3b46a;outline-offset:3px}
+@media(max-width:760px){.sidebar{visibility:hidden}.sidebar.open{visibility:visible}input,select{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+.stock-chart g{cursor:crosshair}
+.chart-data{margin-top:17px;border-top:1px solid #eee4e5;padding-top:13px}
+.chart-data summary{cursor:pointer;color:#8f303b;font-size:14px;font-weight:700;width:fit-content}
+.chart-data .table-wrap{max-height:310px;overflow:auto;margin-top:13px}
