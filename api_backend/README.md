@@ -1,17 +1,13 @@
 # API do Estoque Certo
 
-FastAPI publicada em https://estoque-certo-api.vercel.app. O arquivo
-`/openapi.json` pode ser importado no FlutterFlow. Cada chamada aos dados
-exige `Authorization: Bearer <access_token>` do Supabase Auth. A API usa
-somente a chave pública e preserva as políticas RLS do banco.
+FastAPI para o projeto integrador. Requer `SUPABASE_URL` e `SUPABASE_ANON_KEY` (chave pública); todas as rotas com dados exigem `Authorization: Bearer <access_token>` do Supabase Auth. O banco aplica RLS. Não use chave `service_role`.
 
-Em produção, configure `SUPABASE_URL` e `SUPABASE_ANON_KEY` na hospedagem.
+- `GET /health`: disponibilidade, sem autenticação.
+- `GET /materiais`, `POST /materiais`, `POST /materiais/importacao`: consulta e cadastro em lote (até 100 por chamada).
+- `GET /reposicao`: calcula automaticamente faltas, sugestão e prioridade a partir do saldo atual.
+- `GET /fornecedores`, `POST /fornecedores`: fornecedores.
+- `GET /cotacoes/{material_id}?quantidade=120`, `POST /cotacoes`: custo unitário e desembolso por embalagens inteiras.
+- `GET /movimentacoes`, `POST /movimentacoes`: histórico e movimentação atômica via função SQL que proíbe saldo negativo.
+- `GET /openapi.json` e `/docs`: importe o primeiro no FlutterFlow.
 
-Rotas: `/materiais`, `/materiais/importacao` (até 100 por requisição),
-`/reposicao` (alerta automático e quantidade sugerida),
-`/fornecedores`, `/cotacoes/{material_id}?quantidade=120`,
-`/movimentacoes` (entrada/saída pela função transacional do banco),
-`/health`, `/docs`.
-
-Os preços de demonstração são fictícios. A API não consulta preços reais
-de fornecedores e não usa chave de administrador no cliente.
+Os saldos da importação são registrados por uma entrada inicial; uma falha parcial aparece em `erros` e exige revisão antes de repetir. Cada usuário enxerga seus próprios materiais. As cotações de demonstração são fictícias.

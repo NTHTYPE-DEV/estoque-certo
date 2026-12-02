@@ -1,0 +1,45 @@
+.sidebar .nav-label{margin-top:30px}
+.sidebar nav{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:3px;scrollbar-width:thin;scrollbar-color:#9e7478 transparent}
+.sidebar nav a{padding:10px 11px;font-size:13px}
+.purchase-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,.8fr);align-items:start;gap:17px}
+.purchase-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:19px}
+.purchase-option{background:#faf8f8;border:1px solid #e7dddd;border-radius:13px;color:#43373a;text-align:left;padding:17px;min-height:125px;transition:border-color .18s,background-color .18s,transform .18s,box-shadow .18s}
+.purchase-option strong,.purchase-option span{display:block}.purchase-option strong{font-size:16px;margin-bottom:9px}.purchase-option span{font-size:12px;line-height:1.5;color:#796e70}
+.purchase-option:hover{transform:translateY(-2px);border-color:#d2a1a5;box-shadow:0 9px 20px #40272b12}
+.purchase-option.selected{border-color:#ad4951;background:#fff3f3;box-shadow:inset 0 0 0 1px #ad4951}
+.purchase-generate{margin:19px 0 12px}.purchase-note{color:#6e7470;font-size:12px;line-height:1.65}
+.purchase-info .stat-top{margin-bottom:25px}.purchase-info h2{font-size:21px;margin-bottom:12px}.purchase-info p{font-size:13px;color:#6b7770}
+.purchase-info .hint{display:flex;gap:10px;margin:22px 0 0;background:#fff7ea;border-color:#f2e4c9;color:#745b38}
+.purchase-info .hint svg{flex:none}
+.purchase-results{margin-top:18px}.purchase-results .panel-title{align-items:center}.purchase-summary{display:flex;gap:12px;flex-wrap:wrap;margin:19px 0}
+.purchase-summary span{background:#fbf6f6;border:1px solid #ede1e1;padding:10px 13px;border-radius:10px;color:#786c6e;font-size:12px}
+.purchase-summary strong{font-size:17px;color:#66373d;margin-right:6px}.purchase-results td{min-width:120px}.purchase-results td:first-child{min-width:230px}
+.analytics-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.analytics-toolbar>span{color:#7d7777;font-size:12px}
+.analytics-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:17px}
+.analytics-summary>div{display:flex;align-items:center;gap:10px;padding:17px;color:#ab4951}.analytics-summary strong{font-size:22px;color:#3d3132}.analytics-summary span{color:#7e7777;font-size:12px}
+.analytics-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.85fr);align-items:start;gap:17px}.analytics-side{display:grid;gap:17px}
+.rank-row{display:flex;align-items:center;gap:12px;color:#322e2e;text-decoration:none;padding:12px 3px;border-bottom:1px solid #f1eded;transition:background .18s,padding .18s}
+.rank-row:hover,.rank-row:focus-visible{background:#fff6f6;padding-left:10px;outline:0}.rank-number{font-size:12px;font-weight:700;color:#ad4850}
+.rank-content{flex:1;min-width:0}.rank-content strong,.rank-content small{display:block}.rank-content strong{font-size:13px}.rank-content small{font-size:11px;margin-top:3px;color:#85918a}
+.rank-row>b{font-size:16px;color:#673a40;white-space:nowrap}.rank-row>b small{font-weight:400;font-size:11px}
+.rank-track{height:5px;border-radius:7px;background:#f4ebeb;margin-top:10px;display:block;overflow:hidden}.rank-track i{display:block;height:100%;background:#b94b53;border-radius:7px}
+.no-movement-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}.no-movement-list>span,.no-movement-list>small{background:#f7f5f4;color:#66766d;font-size:11px;padding:6px 9px;border-radius:7px}
+.warehouse-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(255px,.75fr);gap:17px;align-items:start}
+.warehouse-view,.warehouse-detail{min-width:0}.warehouse-view .panel-title{align-items:center}.warehouse-view .panel-title .icon-action{flex:none}
+.warehouse-canvas{height:460px;position:relative;overflow:hidden;margin-top:17px;background:#f8f6f5;border:1px solid #e9dfdc;border-radius:13px}
+.warehouse-canvas canvas{display:block;width:100%;height:100%;touch-action:none}
+.warehouse-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:#78464a;font-size:13px}
+.warehouse-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:15px;font-size:11px;color:#64766a}.warehouse-legend span{display:inline-flex;align-items:center;gap:6px}
+.warehouse-legend i{display:inline-block;width:11px;height:11px;border-radius:3px}.warehouse-normal{background:#7c9c82}.warehouse-low{background:#b94b53}.warehouse-selected{background:#e5aa52}
+.warehouse-detail .panel-title{align-items:center}.warehouse-detail h3{margin:18px 0 13px;font-size:19px;color:#432e31}.warehouse-detail>p{margin:11px 0;color:#576e5e;font-size:13px}.warehouse-detail .button{margin-top:18px;text-decoration:none}
+.warehouse-empty{padding:55px 15px;text-align:center;color:#8a9690}.warehouse-empty p{font-size:13px;margin-top:13px}
+.warehouse-index{margin-top:18px}.warehouse-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:19px}
+.warehouse-aisle{min-width:0}.warehouse-aisle h3{font-size:13px;color:#743e44;margin:0 0 11px}.warehouse-aisle p{font-size:12px;color:#84918a}
+.warehouse-item{display:flex;width:100%;gap:8px;align-items:center;text-align:left;padding:10px;border:1px solid #eee6e6;border-radius:9px;background:white;margin-bottom:7px;color:#413d3d;transition:transform .18s,border-color .18s,background-color .18s}
+.warehouse-item:hover,.warehouse-item:focus-visible{transform:translateX(3px);border-color:#dcafb3;outline:0}.warehouse-item.selected{background:#fff4f4;border-color:#b94b53}
+.warehouse-item strong{font-size:11px;color:#a4434b;white-space:nowrap}.warehouse-item span{flex:1;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warehouse-item small{white-space:nowrap;font-size:11px}
+@media(max-width:1150px){.warehouse-list{grid-template-columns:repeat(2,minmax(0,1fr))}.warehouse-layout,.analytics-grid{grid-template-columns:1fr}}
+@media(max-width:850px){.purchase-layout{grid-template-columns:1fr}.warehouse-canvas{height:370px}}
+@media(max-width:620px){.purchase-options,.analytics-summary,.warehouse-list{grid-template-columns:1fr}.warehouse-item{flex-wrap:wrap}.warehouse-item span{flex-basis:55%}.analytics-toolbar{align-items:start;flex-direction:column}.purchase-results .panel-title{align-items:start;flex-direction:column}.purchase-results .panel-title button{width:100%}.warehouse-canvas{height:310px}}
+@media(prefers-reduced-motion:reduce){.purchase-option,.warehouse-item,.rank-row{transition:none}}

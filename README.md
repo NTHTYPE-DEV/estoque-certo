@@ -1,41 +1,55 @@
 # Estoque Certo
 
-Projeto Integrador do IFSC: controle de materiais, movimentações, reposição automática por estoque mínimo e comparação de cotações de fornecedores por unidade equivalente.
+> Atualização de 01/12/2026: consulte `docs/ATUALIZACAO-2026-12-01.md` para o fluxo de pedidos, as telas atuais e as limitações. O arquivo `docs/ESTADO.md` descreve apenas o estado inicial em 19/11/2026.
 
-- Site: https://estoque-certo-ifsc.vercel.app
-- API FastAPI: https://estoque-certo-api.vercel.app/docs
-- Contrato OpenAPI: https://estoque-certo-api.vercel.app/openapi.json
-- Situação e limites de validação: [docs/ESTADO.md](docs/ESTADO.md)
+Sistema web do Projeto Integrador do IFSC para acompanhar materiais, reposição e comparação manual de fornecedores. Este pacote é uma primeira implementação; veja o estado de validação em `docs/ESTADO.md`.
 
-## Funcionalidades
+## Requisitos
 
-Login/cadastro com Supabase Auth; painel; cadastro e edição de materiais e fornecedores; entrada e saída com histórico e proteção contra saldo negativo; alertas de reposição e sugestão para completar o mínimo; cotações manuais e comparação por unidade base. A página Materiais também importa CSV de até 1.000 linhas, em lotes de 100, e fornece um modelo para baixar. A importação informa erros por código e não altera produtos existentes.
+Node.js 20 ou superior, npm e um projeto Supabase. Sem projeto Supabase configurado, o aplicativo mostra uma tela de orientação e não simula dados nem autenticação.
 
-O banco publicado contém **18 materiais, 3 fornecedores e 8 cotações fictícios**, identificados como demonstração. Preços não vêm de fornecedores reais. Cada conta enxerga somente os próprios dados. A função SQL `registrar_movimentacao` mantém saldo e histórico na mesma transação; políticas RLS restringem acesso por conta.
+## Preparação do banco
+
+1. Crie ou escolha um projeto Supabase adequado. Não use um banco com dados importantes sem revisar a migração: ela cria tabelas no schema `public`.
+2. No painel Supabase, abra **SQL Editor**, crie uma consulta e execute todo o conteúdo de `supabase/migrations/202611190001_inicial.sql` uma única vez.
+3. Em **Authentication > Users**, crie um usuário com e-mail e senha. O cadastro público não faz parte do MVP; mantenha desativada a inscrição pública se não quiser que pessoas criem contas.
+4. Em **Project Settings > API** (ou Connect), copie a URL do projeto e a chave **publishable** ou **anon**. São chaves públicas próprias para o frontend. Nunca use `service_role` ou chaves secretas no navegador.
+5. Copie `.env.example` para `.env` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
 
 ## Executar localmente
 
-Requer Node.js 20 ou superior e um projeto Supabase. Para um banco novo, revise e aplique `supabase/migrations/202611190001_inicial.sql` no SQL Editor. Copie `.env.example` para `.env` e informe a URL e a chave **pública** do projeto. Nunca ponha `service_role` no navegador.
+```bash
+npm install
+npm run dev
+```
+
+Abra o endereço local mostrado no terminal. Entre com o usuário criado. Para verificar o projeto:
 
 ```bash
-npm ci
-npm run dev
 npm run test
 npm run build
 ```
 
-Para publicar a API Python, veja [api_backend/README.md](api_backend/README.md). As rotas de dados exigem `Authorization: Bearer <access_token>` do usuário autenticado no Supabase. A API não usa chave de administrador e repassa o JWT ao Supabase para aplicar RLS.
+## Fluxo
 
-## Login e redirecionamento
+1. Cadastre um material com sua unidade base, como metro, kg ou unidade. Cada especificação diferente deve ter um cadastro próprio.
+2. Registre uma entrada para estabelecer o saldo inicial. Toda alteração do saldo ocorre por movimentações, que identificam responsável e data.
+3. Cadastre fornecedores e suas cotações manuais. Na cotação, informe a quantidade equivalente na unidade base: por exemplo, uma caixa com 100 unidades deve ser registrada como 100 unidades. Não há conversão automática entre kg e g, metro e cm ou embalagens; converta antes de registrar.
+4. Consulte a lista de reposição e compare o preço por unidade. O sistema não inclui frete ou prazo no cálculo.
 
-No Supabase, em **Authentication → URL Configuration**, a **Site URL** está configurada como `https://estoque-certo-ifsc.vercel.app` e `https://estoque-certo-ifsc.vercel.app/**` está na lista de redirecionamento. Ambas foram conferidas no painel publicado em 29/11/2026; links novos de confirmação devem voltar ao site.
+## Regras
 
-## Regras e limites
+- Abaixo do mínimo significa quantidade **menor** que o mínimo. Mínimo zero desativa alerta. A sugestão completa o mínimo.
+- Urgente: saldo igual ou inferior a 25% do mínimo. Outras faltas são sinalizadas como atenção.
+- A função SQL valida saldo, bloqueia a linha e registra o histórico na mesma transação. O frontend não pode alterar diretamente o saldo ou criar movimentos por inserção direta.
+- Materiais com movimentações ou cotações não podem ser excluídos, e sua unidade não pode ser alterada após histórico ou cotação. Fornecedores com cotações vinculadas não podem ser excluídos. Para remoção, os erros do banco são exibidos.
+- Cada usuário acessa apenas seus próprios registros. Contas diferentes não compartilham uma empresa no MVP; colaboração, múltiplos depósitos e permissões por função ainda precisam ser implementados.
+- A conta usada na apresentação contém produtos, fornecedores e cotações ilustrativos. Informe isso ao apresentar o sistema; pedidos internos não são enviados automaticamente aos fornecedores.
 
-- Alerta quando saldo < mínimo; mínimo zero desativa alerta. Urgente quando saldo ≤ 25% do mínimo. A sugestão completa o estoque mínimo.
-- Compare embalagens após informar a quantidade na mesma unidade base (por exemplo, 100 m de cabo), sem conversão automática entre unidades físicas diferentes.
-- Preços, frete, disponibilidade e prazo não são atualizados automaticamente. A API calcula preço unitário e, se informada uma quantidade desejada, pacotes inteiros e desembolso.
-- O importador CSV é parcial por linha: se ocorrer erro após o cadastro, confira o saldo antes de repetir aquele código.
-- Contas são isoladas. Organizações com vários usuários, testes simultâneos de concorrência em serviço real e integração efetiva das telas no FlutterFlow ficam fora da validação atual.
+## Estrutura
 
-O protótipo das telas em FlutterFlow é separado do site real. Não apresente telas geradas como aplicativo integrado se usar dados locais de demonstração.
+`src/domain.ts`: regras de cálculo e validação. `src/main.tsx`: telas e integração. `src/style.css`: interface responsiva. `supabase/migrations`: banco e segurança. `tests`: testes de regras. `docs/PESQUISA.md`: projetos pesquisados e decisão.
+
+## Próximos passos
+
+Validar a migração e fluxos ponta a ponta em um projeto Supabase autorizado, incluindo concorrência com duas sessões, autenticação e isolamento de usuários; melhorar mensagens dos erros de banco; testar no celular; preparar dados explicitamente fictícios para apresentação; avaliar múltiplas organizações, QR Code, importação e Android posteriormente.
