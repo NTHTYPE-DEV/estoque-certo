@@ -70,3 +70,19 @@ input:focus,select:focus,textarea:focus{border-color:#287a55;box-shadow:none}
 .nav-section+.nav-section{border-top:1px solid #ffffff40;margin-top:16px;padding-top:15px}
 .nav-section-title{font-size:11px;letter-spacing:.12em;font-weight:800;color:#ccebd9;margin:0 11px 8px}
 button:disabled{cursor:not-allowed}
+
+/* Rolagem neutra, com contraste também sobre a navegação escura. */
+html{scrollbar-color:#687c70 #e5ece8}
+.sidebar,.sidebar nav{scrollbar-width:thin;scrollbar-color:#9bb6a5 #154832}
+@supports not (scrollbar-color:auto){
+  html::-webkit-scrollbar,.sidebar::-webkit-scrollbar,.sidebar nav::-webkit-scrollbar{width:9px}
+  html::-webkit-scrollbar-track{background:#e5ece8}
+  html::-webkit-scrollbar-thumb{background:#687c70;border:2px solid #e5ece8;border-radius:8px}
+  .sidebar::-webkit-scrollbar-track,.sidebar nav::-webkit-scrollbar-track{background:#154832}
+  .sidebar::-webkit-scrollbar-thumb,.sidebar nav::-webkit-scrollbar-thumb{background:#9bb6a5;border:2px solid #154832;border-radius:8px}
+}
+@media(forced-colors:active){html,.sidebar,.sidebar nav{scrollbar-color:auto}}
+.hint,.order-attention{font-weight:700}
+.notice.error,.notice.success{font-weight:700}
+.purchase-info .hint{background:#fff4d6;color:#684400;border-color:#ead092}
+.purchase-info .hint svg{flex:none;color:#866000}

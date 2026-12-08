@@ -1,7 +1,7 @@
 import React, {useEffect,useMemo,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {BrowserRouter,NavLink,Route,Routes,useLocation,useNavigate} from 'react-router-dom'
-import {LayoutDashboard,Boxes,ArrowLeftRight,ClipboardList,Truck,Scale,LogOut,Plus,Search,PackageCheck,AlertTriangle,Clock3,Menu,X,QrCode,Download,Printer,TrendingUp,ScanLine,Camera,CameraOff,Activity,FileDown,Trash2,ShoppingCart,BarChart3,MapPinned} from 'lucide-react'
+import {LayoutDashboard,Boxes,ArrowLeftRight,ClipboardList,Truck,Scale,LogOut,Plus,Search,PackageCheck,AlertTriangle,ArrowDownRight,CircleAlert,Check,Menu,X,QrCode,Download,Printer,TrendingUp,ScanLine,Camera,CameraOff,Activity,FileDown,Trash2,ShoppingCart,BarChart3,MapPinned} from 'lucide-react'
 import QRCode from 'qrcode'
 import type {Session} from '@supabase/supabase-js'
 import {supabase,configured} from './supabase'
@@ -14,6 +14,7 @@ import './style.css'
 import './login.css'
 import './features.css'
 import './theme.css'
+import './overview-status.css'
 
 const db=supabase
 const navigation=[
@@ -87,10 +88,10 @@ function Dashboard({c}:{c:Context}){
  const urgent=c.shortages.filter(m=>priority(m)==='Urgente').length
  return <>
   <Header eyebrow="PAINEL DE CONTROLE" title="Visão geral" desc="Veja o que precisa de atenção e como o estoque está mudando."/>
-  <div className="stats">
+  <div className="stats overview-stats">
    <Stat to="/materiais" icon={<Boxes/>} label="Materiais cadastrados" value={c.materials.length} detail="Abrir lista de produtos"/>
-   <Stat to="/reposicao" icon={<AlertTriangle/>} label="Abaixo do mínimo" value={c.shortages.length} detail="Ver itens para repor"/>
-   <Stat to="/reposicao" icon={<Clock3/>} label="Reposição urgente" value={urgent} detail="Ver prioridades urgentes"/>
+   <Stat to="/reposicao" icon={<ArrowDownRight/>} label="Abaixo do mínimo" value={c.shortages.length} detail="Ver itens para repor" severity="shortage"/>
+   <Stat to="/reposicao" icon={<CircleAlert/>} label="Reposição urgente" value={urgent} detail="Ver prioridades urgentes" severity="urgent"/>
    <Stat to="/fornecedores" icon={<Truck/>} label="Fornecedores" value={c.suppliers.length} detail="Abrir fornecedores"/>
   </div>
   <section className="value-section" aria-labelledby="value-title">
@@ -107,13 +108,16 @@ function Dashboard({c}:{c:Context}){
   </section>
   <StockChart movements={c.movements}/>
   <div className="dashboard-grid">
-   <section className="panel"><div className="panel-title"><div><h2>Prioridades de reposição</h2><p>Materiais abaixo do estoque mínimo.</p></div><NavLink to="/reposicao">Ver reposição</NavLink></div>{!c.shortages.length?<Empty text="Nenhum material abaixo do estoque mínimo."/>:c.shortages.slice(0,5).map(m=><div className="row" key={m.id}><div><strong>{m.name}</strong><small>{num(m.quantity)} de {num(m.minimum)} {m.unit}</small></div><span className={'badge '+(priority(m)==='Urgente'?'red':'amber')}>{priority(m)}</span></div>)}</section>
+   <section className="panel"><div className="panel-title"><div><h2>Prioridades de reposição</h2><p>Materiais abaixo do estoque mínimo.</p></div><NavLink to="/reposicao">Ver reposição</NavLink></div>{!c.shortages.length?<Empty text="Nenhum material abaixo do estoque mínimo."/>:c.shortages.slice(0,5).map(m=>{
+    const level=priority(m),urgent=level==='Urgente'
+    return <div className="row" key={m.id}><div><strong>{m.name}</strong><small>{num(m.quantity)} de {num(m.minimum)} {m.unit}</small></div><span className={'badge overview-badge '+(urgent?'red':'amber')}>{urgent?<CircleAlert size={14} aria-hidden="true"/>:<AlertTriangle size={14} aria-hidden="true"/>}{level}</span></div>
+   })}</section>
    <section className="panel"><div className="panel-title"><div><h2>Atividade recente</h2><p>Entradas e saídas registradas.</p></div><NavLink to="/movimentacoes">Ver histórico</NavLink></div>{!c.movements.length?<Empty text="Nenhuma movimentação registrada."/>:c.movements.slice(0,5).map(m=><div className="row" key={m.id}><div><strong>{c.materialName(m.material_id)}</strong><small>{new Date(m.created_at).toLocaleString('pt-BR')} · {m.responsible}</small></div><span className={m.kind==='entrada'?'positive':'negative'}>{m.kind==='entrada'?'+':'−'}{num(m.quantity)}</span></div>)}</section>
   </div>
  <ProgressPanel c={c}/>
  </>
 }
-function ProgressPanel({c}:{c:Context}){const compared=Math.max(0,...c.materials.map(m=>c.offers.filter(o=>o.material_id===m.id).length));const milestones=[{title:'Primeiro material',description:'Comece organizando os itens do almoxarifado.',value:c.materials.length,target:1},{title:'Histórico ativo',description:'Registre cinco movimentações para acompanhar o estoque.',value:c.movements.length,target:5},{title:'Cotações comparadas',description:'Cadastre duas ofertas do mesmo material.',value:compared,target:2}];return <section className="panel progress-panel"><div className="panel-title"><div><h2>Marcos da organização</h2><p>Etapas calculadas a partir dos dados reais da sua conta.</p></div></div><div className="milestone-grid">{milestones.map(item=>{const percent=Math.min(100,item.value/item.target*100),done=percent>=100;return <div className="milestone" key={item.title}><div className="milestone-top"><strong>{item.title}</strong><span className={'badge '+(done?'green':'amber')}>{done?'Concluído':num(Math.min(item.value,item.target))+'/'+item.target}</span></div><p>{item.description}</p><div className="progress-track"><span style={{width:percent+'%'}}/></div></div>})}</div></section>}
+function ProgressPanel({c}:{c:Context}){const compared=Math.max(0,...c.materials.map(m=>c.offers.filter(o=>o.material_id===m.id).length));const milestones=[{title:'Primeiro material',description:'Comece organizando os itens do almoxarifado.',value:c.materials.length,target:1},{title:'Histórico ativo',description:'Registre cinco movimentações para acompanhar o estoque.',value:c.movements.length,target:5},{title:'Cotações comparadas',description:'Cadastre duas ofertas do mesmo material.',value:compared,target:2}];return <section className="panel progress-panel"><div className="panel-title"><div><h2>Marcos da organização</h2><p>Etapas calculadas a partir dos dados reais da sua conta.</p></div></div><div className="milestone-grid">{milestones.map(item=>{const percent=Math.min(100,item.value/item.target*100),done=percent>=100;return <div className="milestone" key={item.title}><div className="milestone-top"><strong>{item.title}</strong><span className={'badge overview-badge '+(done?'green':'overview-progress')}>{done?<><Check size={14} aria-hidden="true"/>Concluído</>:num(Math.min(item.value,item.target))+'/'+item.target}</span></div><p>{item.description}</p><div className="progress-track"><span style={{width:percent+'%'}}/></div></div>})}</div></section>}
 function StockChart({movements}:{movements:Movement[]}){
  const [period,setPeriod]=useState(30),[hover,setHover]=useState<number|null>(null)
  const points=useMemo(()=>{
@@ -133,7 +137,10 @@ function StockChart({movements}:{movements:Movement[]}){
   {!movements.length&&<p className="chart-empty">As movimentações aparecerão aqui quando você registrar entradas ou saídas.</p>}
  </section>
 }
-function Stat({to,icon,label,value,detail}:{to:string;icon:React.ReactNode;label:string;value:number;detail:string}){return <NavLink to={to} className="stat stat-link" aria-label={`${label}: ${value}. ${detail}`}><div className="stat-top"><span>{label}</span><i>{icon}</i></div><strong>{value}</strong><small>{detail}<span className="stat-arrow" aria-hidden="true"> ↗</span></small></NavLink>}
+function Stat({to,icon,label,value,detail,severity}:{to:string;icon:React.ReactNode;label:string;value:number;detail:string;severity?:'shortage'|'urgent'}){
+ const tone=value>0&&severity?severity:'neutral'
+ return <NavLink to={to} className="stat stat-link" data-severity={tone} aria-label={`${label}: ${value}. ${detail}`}><div className="stat-top"><span>{label}</span><i aria-hidden="true">{icon}</i></div><strong>{value}</strong><small>{detail}<span className="stat-arrow" aria-hidden="true"> ↗</span></small></NavLink>
+}
 
 function codeKey(value:string){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
 function Scanner({c}:{c:Context}){
