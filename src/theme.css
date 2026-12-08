@@ -25,8 +25,10 @@ h1,h2,.value-heading h2{color:#092d1b}
 .analytics-summary>div,.rank-number{color:#0c7b4b}.rank-row:hover{background:#f0f7fa}.rank-row>b{color:#074b31}.rank-track{background:#e7eef2}.rank-track i{background:#0582ca}
 .stat-link:hover,.stat-link:focus-visible{border-color:#92c6a7;box-shadow:0 13px 26px #02361815}.stat-arrow{color:#0582ca}
 .line-in{stroke:#0b995c}.line-out{stroke:#0582ca}.dot-in{fill:#0b995c}.dot-out{fill:#0582ca}.legend-in{background:#0b995c}.legend-out{background:#0582ca}
-input:focus,select:focus{border-color:#0582ca;box-shadow:0 0 0 3px #0582ca2c}
-.button:focus-visible,.link:focus-visible,.danger-action:focus-visible{outline:3px solid #0582ca70;outline-offset:2px}
+/* Mouse/toque não precisam da marca azul; teclado mantém foco visível. */
+:where(a,button,input,select,textarea,summary,[role="button"]){-webkit-tap-highlight-color:transparent}
+:where(a,button,select,summary,[role="button"]):focus:not(:focus-visible){outline:none}
+input:focus,select:focus,textarea:focus{border-color:#287a55;box-shadow:none}
 .eyebrow,.chart-kicker{color:#076a40!important}.panel-title a,.link,.actions button,.icon-action{color:#036fae!important}
 .actions button.danger-action{color:#fff!important;background:#dd1c1a;border:1px solid #b81715}
 .warehouse-legend .warehouse-normal{background:#1e9a60}.warehouse-legend .warehouse-low{background:#dd1c1a}.warehouse-legend .warehouse-selected{background:#0582ca}
@@ -53,7 +55,10 @@ input:focus,select:focus{border-color:#0582ca;box-shadow:0 0 0 3px #0582ca2c}
 .warehouse-detail>p,.warehouse-empty p{font-size:15px}
 .warehouse-view .panel-title p{font-size:14px}
 .warehouse-detail[aria-live]{min-height:230px}
-:where(button,a,select,input):focus-visible{outline:3px solid #0582ca;outline-offset:3px}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible,
+:is(.button,.link,.danger-action,.stat-link,.value-card,.rank-row,.warehouse-item,.icon-action):focus-visible,
+:is(.quick-actions,.period-switch) button:focus-visible{outline:2px solid #0b6840;outline-offset:3px}
+:is(.sidebar,.mobile-bar,.login-intro) :focus-visible{outline-color:#a9f5bd}
 .sidebar{overflow-y:auto}
 @media(max-width:1150px){.warehouse-layout{grid-template-columns:1fr}}
 @media(max-width:850px){.warehouse-canvas{height:480px}}
