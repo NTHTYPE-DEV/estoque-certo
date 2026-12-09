@@ -1,0 +1,15 @@
+.warehouse-view{scroll-margin-top:80px}
+.warehouse-view .warehouse-map-title{gap:14px;flex-wrap:wrap}
+.warehouse-map-title>div{flex:1 1 220px}
+.warehouse-reset{
+ display:inline-flex;flex:none;align-items:center;justify-content:center;gap:8px;
+ min-height:44px;padding:8px 12px;border:1px solid #94b6a2;border-radius:9px;
+ background:#eaf4ed;color:#164b2d;font-weight:700;line-height:1.25
+}
+.warehouse-reset:hover:not(:disabled){background:#dceee0;border-color:#658d76}
+.warehouse-reset:focus-visible{outline:3px solid #287a55;outline-offset:3px}
+.warehouse-reset:disabled{cursor:default}
+@media(max-width:620px){
+ .warehouse-view .warehouse-map-title{align-items:flex-start}
+ .warehouse-map-title>div{flex-basis:auto}
+}

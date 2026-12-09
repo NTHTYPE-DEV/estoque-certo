@@ -5,14 +5,15 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {MousePointer2,PackageSearch,RotateCcw} from 'lucide-react'
 import type {Material} from './domain'
 import {need,num} from './domain'
+import './warehouse-3d.css'
 import {aislePositions,floorSize,isWarehouseDrag,overviewView,rackView,rackWidth,rowPositions,warehouseFov} from './warehouse-view'
 
 type Spot={aisle:'A'|'B'|'C'|'D'|'E';number:number;label:string}
 const slotsPerRow=6
 const aisles=[
- {key:'A',name:'Mercearia',x:aislePositions[0]},{key:'B',name:'Bebidas',x:aislePositions[1]},
- {key:'C',name:'Higiene e limpeza',x:aislePositions[2]},{key:'D',name:'Padaria',x:aislePositions[3]},
- {key:'E',name:'Geladeiras',x:aislePositions[4]}
+ {key:'A',name:'Mercearia',x:aislePositions[0],trim:0x508878},{key:'B',name:'Bebidas',x:aislePositions[1],trim:0x49739a},
+ {key:'C',name:'Higiene e limpeza',x:aislePositions[2],trim:0x8180a3},{key:'D',name:'Padaria',x:aislePositions[3],trim:0xa78966},
+ {key:'E',name:'Geladeiras',x:aislePositions[4],trim:0x4d8e9b}
 ] as const
 export function spotFor(material:Material):Spot|null{
  const fridge=/geladeira\s*(\d+)/i.exec(material.location||'')
@@ -22,16 +23,23 @@ export function spotFor(material:Material):Spot|null{
  const number=Number(shelf[2])
  return number>=1&&number<=rowPositions.length*slotsPerRow?{aisle:shelf[1].toUpperCase() as Spot['aisle'],number,label:'Prateleira '+shelf[1].toUpperCase()+number}:null
 }
-function aisleLabel(text:string){
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=100
- const ctx=canvas.getContext('2d')!
- ctx.fillStyle='#4a3034';ctx.fillRect(0,0,512,100)
- ctx.fillStyle='#fff';ctx.font='bold 31px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,50)
- const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace
+function aisleLabel(text:string,aisleSign=false){
+ const canvas=document.createElement('canvas');canvas.width=768;canvas.height=128
+ const ctx=canvas.getContext('2d')
+ if(ctx){
+  const width=canvas.width,height=canvas.height
+  ctx.fillStyle=aisleSign?'#204633':'#f0f6f1';ctx.fillRect(0,0,width,height)
+  ctx.lineWidth=8;ctx.strokeStyle=aisleSign?'#b0d5ba':'#427a59';ctx.strokeRect(7,7,width-14,height-14)
+  ctx.fillStyle=aisleSign?'#f7fcf8':'#204633'
+  ctx.font='bold 55px Arial';ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.fillText(text,width/2,height/2+3,width-70)
+ }
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4
  return texture
 }
 export function Warehouse3D({materials}:{materials:Material[]}){
  const mount=useRef<HTMLDivElement>(null)
+ const viewPanel=useRef<HTMLElement>(null)
  const meshes=useRef(new Map<string,THREE.Mesh>())
  const renderScene=useRef<()=>void>(()=>{})
  const resetCamera=useRef<()=>void>(()=>{})
@@ -107,14 +115,17 @@ export function Warehouse3D({materials}:{materials:Material[]}){
   const grid=new THREE.GridHelper(floorSize,floorSize,0xd9c9c6,0xe6deda);grid.position.y=.015;scene.add(grid)
   for(const rack of aisles){
    for(const [row,rowZ] of rowPositions.entries()){
-    for(const offset of [-1.45,1.45])box(rack.x+offset,1.18,rowZ,.07,2.35,.9,0x716966)
-    for(const shelfY of [.32,1.30,2.32])box(rack.x,shelfY,rowZ,rackWidth,.09,.98,0x897a71)
+    for(const offset of [-1.45,1.45])box(rack.x+offset,1.18,rowZ,.10,2.35,.9,0x254737)
+    for(const shelfY of [.32,1.30,2.32]){
+     box(rack.x,shelfY,rowZ,rackWidth,.09,.98,0xb9c9bd)
+     box(rack.x,shelfY,rowZ+.49,rackWidth,.084,.026,rack.trim)
+    }
     const first=row*slotsPerRow+1,last=first+slotsPerRow-1
     const face=aisleLabel(rack.key==='E'?'Geladeira '+(row+1):`Prateleiras ${rack.key}${first}-${rack.key}${last}`)
     const tag=new THREE.Mesh(new THREE.PlaneGeometry(2.75,.42),new THREE.MeshBasicMaterial({map:face,side:THREE.DoubleSide}))
     tag.position.set(rack.x,2.85,rowZ+.53);scene.add(tag);surfaces.push(tag)
    }
-   const texture=aisleLabel(rack.key+' · '+rack.name)
+   const texture=aisleLabel(rack.key+' · '+rack.name,true)
    const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.85,.55),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}))
    sign.position.set(rack.x,3.88,.51);scene.add(sign);surfaces.push(sign)
   }
@@ -194,13 +205,13 @@ export function Warehouse3D({materials}:{materials:Material[]}){
   setSelected(id)
   const focused=focusProduct.current(id),host=mount.current
   if(focused&&pointer&&host&&window.matchMedia('(max-width: 850px)').matches&&host.getBoundingClientRect().bottom<80){
-   host.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+   viewPanel.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
   }
  }
  useEffect(()=>{for(const [id,mesh] of meshes.current){const mat=mesh.material as THREE.MeshStandardMaterial;mat.color.setHex(id===selected?0x0582ca:Number(mesh.userData.baseColor));mat.emissive.setHex(id===selected?0x412819:0)}renderScene.current()},[selected,materials])
  return <>
   <header className="page-head"><div><p className="eyebrow">ALMOXARIFADO</p><h1>Mapa do estoque</h1><p>Explore os setores e encontre produtos por corredor e prateleira.</p></div></header>
-  <div className="warehouse-layout"><section className="panel warehouse-view"><div className="panel-title"><div><h2>Sala de estoque</h2><p>Arraste para girar, use a roda para aproximar e selecione um produto para ver a prateleira de frente.</p></div><button type="button" className="icon-action" onClick={()=>resetCamera.current()} aria-label="Restaurar visão da sala" title="Restaurar visão"><RotateCcw size={18}/></button></div><div className="warehouse-canvas" role="group" aria-label="Visualização tridimensional do almoxarifado" ref={mount}>{error&&<div className="warehouse-fallback">{error}</div>}</div><div className="warehouse-legend"><span><i className="warehouse-normal"/>Saldo suficiente</span><span><i className="warehouse-low"/>Reposição necessária</span><span><i className="warehouse-selected"/>Selecionado</span></div></section>
+  <div className="warehouse-layout"><section className="panel warehouse-view" ref={viewPanel}><div className="panel-title warehouse-map-title"><div><h2>Sala de estoque</h2><p>Arraste para girar, use a roda para aproximar e selecione um produto para ver a prateleira de frente.</p></div><button type="button" className="warehouse-reset" onClick={()=>resetCamera.current()} disabled={!!error}><RotateCcw size={17} aria-hidden="true"/>Voltar à visão geral</button></div><div className="warehouse-canvas" role="group" aria-label="Visualização tridimensional do almoxarifado" ref={mount}>{error&&<div className="warehouse-fallback">{error}</div>}</div><div className="warehouse-legend"><span><i className="warehouse-normal"/>Saldo suficiente</span><span><i className="warehouse-low"/>Reposição necessária</span><span><i className="warehouse-selected"/>Selecionado</span></div></section>
   <aside className="panel warehouse-detail" aria-live="polite"><div className="panel-title"><div><h2>Produto selecionado</h2><p>Consulte o endereço cadastrado para cada produto.</p></div><MousePointer2 size={20}/></div>{current?<><span className="badge green">{current.code||'Sem código'}</span><h3>{current.name}</h3><p><strong>Local:</strong> {current.location||'Sem localização cadastrada'}</p><p><strong>Saldo:</strong> {num(current.quantity)} {current.unit}</p><p><strong>Mínimo:</strong> {num(current.minimum)} {current.unit}</p><p><strong>Denominação:</strong> {spotFor(current)?.label||'Sem posição no mapa'}</p><NavLink className="button primary" to={'/materiais?item='+encodeURIComponent(current.id)}>Abrir cadastro</NavLink></>:<div className="warehouse-empty"><PackageSearch size={30}/><p>Clique numa caixa ou selecione um produto na lista.</p></div>}</aside></div>
   <section className="panel warehouse-index"><div className="panel-title"><div><h2>Prateleiras e produtos</h2><p>{materials.length-unlocated} produtos posicionados · {unlocated} sem posição no mapa</p></div></div><div className="warehouse-list">{aisles.map(aisle=>{const entries=located.filter(x=>x.spot?.aisle===aisle.key);return <div className="warehouse-aisle" key={aisle.key}><h3>{aisle.key} · {aisle.name}</h3>{entries.length?entries.sort((a,b)=>a.spot!.number-b.spot!.number).map(({material,spot})=><button type="button" key={material.id} aria-pressed={selected===material.id} className={selected===material.id?'warehouse-item selected':'warehouse-item'} onClick={e=>selectFromList(material.id,e.detail>0)}><strong>{spot!.label}</strong><span>{material.name}</span><small>{num(material.quantity)} {material.unit}</small></button>):<p>Sem itens cadastrados.</p>}</div>})}{unlocated>0&&<div className="warehouse-aisle"><h3>Sem posição 3D</h3>{located.filter(x=>!x.spot).map(({material})=><button type="button" key={material.id} aria-pressed={selected===material.id} className="warehouse-item" onClick={()=>setSelected(material.id)}><strong>Sem posição</strong><span>{material.name}</span><small>{material.location||'Local não informado'}</small></button>)}</div>}</div></section>
  </>
