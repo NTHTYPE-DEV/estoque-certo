@@ -1,9 +1,9 @@
-export const rowPositions=[-12.5,-6.25,0,6.25,12.5] as const
-export const aislePositions=[-11.6,-5.8,0,5.8,11.6] as const
+export const rowPositions=[-6.8,-3.4,0,3.4,6.8] as const
+export const aislePositions=[-9.6,-4.8,0,4.8,9.6] as const
 export const rackWidth=3
 export const rackDepth=1.12
 export const rackFrameHeight=3.12
-export const floorSize=32
+export const floorSize=24.5
 export const warehouseFov=43
 
 const tangent=Math.tan(warehouseFov*Math.PI/360)

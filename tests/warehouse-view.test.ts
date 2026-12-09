@@ -13,11 +13,19 @@ function cameraFor(view:WarehouseView,aspect:number){
 }
 
 describe('Warehouse spacing and framing',()=>{
- it('widens the walkable gaps without changing the row and aisle count',()=>{
+ it('keeps the aisles slightly wider than the original without spreading the racks too far apart',()=>{
   expect(aislePositions).toHaveLength(5)
   expect(rowPositions).toHaveLength(5)
-  for(let i=1;i<aislePositions.length;i++)expect(aislePositions[i]-aislePositions[i-1]-rackWidth).toBeGreaterThan(2.5)
-  for(let i=1;i<rowPositions.length;i++)expect(rowPositions[i]-rowPositions[i-1]-rackDepth).toBeGreaterThan(5)
+  for(let i=1;i<aislePositions.length;i++){
+   const gap=aislePositions[i]-aislePositions[i-1]
+   expect(gap).toBeGreaterThan(4.5)
+   expect(gap).toBeLessThan(5.1)
+  }
+  for(let i=1;i<rowPositions.length;i++){
+   const gap=rowPositions[i]-rowPositions[i-1]
+   expect(gap).toBeGreaterThan(2.5)
+   expect(gap).toBeLessThan(3.7)
+  }
  })
 
  it.each([1.8,1,.7,.35])('centers and frames the whole rack without passing through the next row at aspect %s',aspect=>{
