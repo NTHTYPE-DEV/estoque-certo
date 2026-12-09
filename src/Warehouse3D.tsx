@@ -5,14 +5,14 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {MousePointer2,PackageSearch,RotateCcw} from 'lucide-react'
 import type {Material} from './domain'
 import {need,num} from './domain'
+import {aislePositions,floorSize,isWarehouseDrag,overviewView,rackView,rackWidth,rowPositions,warehouseFov} from './warehouse-view'
 
 type Spot={aisle:'A'|'B'|'C'|'D'|'E';number:number;label:string}
-const rowPositions=[-5,-2.5,0,2.5,5]
 const slotsPerRow=6
 const aisles=[
- {key:'A',name:'Mercearia',x:-9},{key:'B',name:'Bebidas',x:-4.5},
- {key:'C',name:'Higiene e limpeza',x:0},{key:'D',name:'Padaria',x:4.5},
- {key:'E',name:'Geladeiras',x:9}
+ {key:'A',name:'Mercearia',x:aislePositions[0]},{key:'B',name:'Bebidas',x:aislePositions[1]},
+ {key:'C',name:'Higiene e limpeza',x:aislePositions[2]},{key:'D',name:'Padaria',x:aislePositions[3]},
+ {key:'E',name:'Geladeiras',x:aislePositions[4]}
 ] as const
 export function spotFor(material:Material):Spot|null{
  const fridge=/geladeira\s*(\d+)/i.exec(material.location||'')
@@ -35,6 +35,7 @@ export function Warehouse3D({materials}:{materials:Material[]}){
  const meshes=useRef(new Map<string,THREE.Mesh>())
  const renderScene=useRef<()=>void>(()=>{})
  const resetCamera=useRef<()=>void>(()=>{})
+ const focusProduct=useRef<(id:string)=>boolean>(()=>false)
  const [selected,setSelected]=useState('')
  const [error,setError]=useState('')
  const located=materials.map(material=>({material,spot:spotFor(material)}))
@@ -50,38 +51,73 @@ export function Warehouse3D({materials}:{materials:Material[]}){
   renderer.setClearColor(0xf8f6f5)
   host.appendChild(renderer.domElement)
   const scene=new THREE.Scene();scene.background=new THREE.Color(0xf8f6f5)
-  const camera=new THREE.PerspectiveCamera(43,1,.1,100)
-  const targetPosition=new THREE.Vector3(17,11,23)
-  camera.position.copy(targetPosition)
+  const camera=new THREE.PerspectiveCamera(warehouseFov,1,.1,450)
   const controls=new OrbitControls(camera,renderer.domElement)
-  controls.target.set(0,1.5,0);controls.minDistance=9;controls.maxDistance=48
-  controls.maxPolarAngle=Math.PI/2.05;controls.enableDamping=false;controls.update()
+  controls.minDistance=1.4;controls.maxDistance=350
+  controls.maxPolarAngle=Math.PI/2;controls.enableDamping=false
   const draw=()=>renderer.render(scene,camera);renderScene.current=draw
-  resetCamera.current=()=>{camera.position.copy(targetPosition);controls.target.set(0,1.5,0);controls.update();draw()}
+  const motion=window.matchMedia('(prefers-reduced-motion: reduce)')
+  let frame=0
+  type View=ReturnType<typeof rackView>
+  let cameraMode:'overview'|'rack'|'manual'='overview'
+  let selectedRack:{x:number;row:number}|undefined
+  const stopMotion=()=>{cancelAnimationFrame(frame);frame=0}
+  const changeView=(view:View,animate=false)=>{
+   stopMotion()
+   const to=new THREE.Vector3(view.position.x,view.position.y,view.position.z)
+   const toTarget=new THREE.Vector3(view.target.x,view.target.y,view.target.z)
+   const from=camera.position.clone(),fromTarget=controls.target.clone(),fromZoom=camera.zoom
+   const apply=(amount:number)=>{
+    camera.position.lerpVectors(from,to,amount)
+    controls.target.lerpVectors(fromTarget,toTarget,amount)
+    camera.zoom=THREE.MathUtils.lerp(fromZoom,view.zoom,amount)
+    camera.updateProjectionMatrix();controls.update();draw()
+   }
+   if(!animate||motion.matches){apply(1);return}
+   const start=performance.now()
+   const step=(time:number)=>{
+    const progress=Math.min(1,(time-start)/420)
+    apply(1-(1-progress)**3)
+    frame=progress<1?requestAnimationFrame(step):0
+   }
+   frame=requestAnimationFrame(step)
+  }
+  resetCamera.current=()=>{
+   cameraMode='overview';selectedRack=undefined
+   changeView(overviewView(camera.aspect),true)
+  }
+  const mapBounds=new Map<string,{x:number;row:number}>()
+  focusProduct.current=id=>{
+   const rack=mapBounds.get(id)
+   if(!rack)return false
+   cameraMode='rack';selectedRack=rack
+   changeView(rackView(rack.x,rack.row,camera.aspect),true)
+   return true
+  }
   controls.addEventListener('change',draw)
   scene.add(new THREE.HemisphereLight(0xffffff,0xd3b8ac,2.4))
   const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-4,11,9);scene.add(sun)
+  const surfaces:THREE.Mesh[]=[]
   const box=(x:number,y:number,z:number,w:number,h:number,d:number,color:number)=>{
    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.84}))
-   mesh.position.set(x,y,z);scene.add(mesh);return mesh
+   mesh.position.set(x,y,z);scene.add(mesh);surfaces.push(mesh);return mesh
   }
-  box(0,-.12,0,23.5,.22,13,0xe9e2df)
-  box(0,2,-6.55,23.5,4,.15,0xf0e9e6)
-  const grid=new THREE.GridHelper(24,24,0xd9c9c6,0xe6deda);grid.position.y=.015;scene.add(grid)
+  box(0,-.12,0,floorSize,.22,floorSize,0xe9e2df)
+  box(0,2,-floorSize/2,floorSize,4,.15,0xf0e9e6)
+  const grid=new THREE.GridHelper(floorSize,floorSize,0xd9c9c6,0xe6deda);grid.position.y=.015;scene.add(grid)
   for(const rack of aisles){
    for(const [row,rowZ] of rowPositions.entries()){
     for(const offset of [-1.45,1.45])box(rack.x+offset,1.18,rowZ,.07,2.35,.9,0x716966)
-    for(const shelfY of [.32,1.30,2.32])box(rack.x,shelfY,rowZ,3,.09,.98,0x897a71)
+    for(const shelfY of [.32,1.30,2.32])box(rack.x,shelfY,rowZ,rackWidth,.09,.98,0x897a71)
     const first=row*slotsPerRow+1,last=first+slotsPerRow-1
     const face=aisleLabel(rack.key==='E'?'Geladeira '+(row+1):`Prateleiras ${rack.key}${first}-${rack.key}${last}`)
     const tag=new THREE.Mesh(new THREE.PlaneGeometry(2.75,.42),new THREE.MeshBasicMaterial({map:face,side:THREE.DoubleSide}))
-    tag.position.set(rack.x,2.85,rowZ+.53);scene.add(tag)
+    tag.position.set(rack.x,2.85,rowZ+.53);scene.add(tag);surfaces.push(tag)
    }
    const texture=aisleLabel(rack.key+' · '+rack.name)
    const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.85,.55),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}))
-   sign.position.set(rack.x,3.88,.51);scene.add(sign)
+   sign.position.set(rack.x,3.88,.51);scene.add(sign);surfaces.push(sign)
   }
-  const pickable:THREE.Mesh[]=[]
   const spotCounts=new Map<string,number>()
   for(const {material,spot} of located){
    if(!spot)continue
@@ -92,38 +128,80 @@ export function Warehouse3D({materials}:{materials:Material[]}){
    const color=need(material)?0xdd1c1a:0x1e9a60
    const mesh=box(x,y,z+.08,.38,.42,.55,color)
    mesh.userData.materialId=material.id;mesh.userData.baseColor=color
-   pickable.push(mesh);meshes.current.set(material.id,mesh)
+   mapBounds.set(material.id,{x:rack.x,row});meshes.current.set(material.id,mesh)
   }
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2()
+  const canvas=renderer.domElement
   const hit=(event:{clientX:number;clientY:number})=>{
-   const rect=renderer.domElement.getBoundingClientRect()
+   const rect=canvas.getBoundingClientRect()
+   if(!rect.width||!rect.height||event.clientX<rect.left||event.clientX>=rect.right||event.clientY<rect.top||event.clientY>=rect.bottom)return
    pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1)
    raycaster.setFromCamera(pointer,camera)
-   return raycaster.intersectObjects(pickable,false)[0]?.object as THREE.Mesh|undefined
+   const closest=raycaster.intersectObjects(surfaces,false)[0]?.object
+   return typeof closest?.userData.materialId==='string'?closest.userData.materialId as string:undefined
   }
-  const move=(event:PointerEvent)=>{renderer.domElement.style.cursor=hit(event)?'pointer':'grab'}
-  const click=(event:MouseEvent)=>{const mesh=hit(event);if(mesh)setSelected(String(mesh.userData.materialId))}
-  renderer.domElement.addEventListener('pointermove',move);renderer.domElement.addEventListener('click',click)
-  const resize=()=>{const width=host.clientWidth,height=host.clientHeight;if(!width||!height)return;camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);draw()}
+  let pointerStart:{id:number;x:number;y:number}|undefined
+  const activePointers=new Set<number>()
+  let moved=false
+  const manual=()=>{stopMotion();cameraMode='manual'}
+  const down=(event:PointerEvent)=>{
+   stopMotion()
+   activePointers.add(event.pointerId)
+   if(activePointers.size!==1){moved=true;manual();return}
+   pointerStart={id:event.pointerId,x:event.clientX,y:event.clientY}
+   moved=event.button!==0
+   if(moved)manual()
+  }
+  const move=(event:PointerEvent)=>{
+   if(pointerStart?.id===event.pointerId&&isWarehouseDrag(pointerStart,{x:event.clientX,y:event.clientY})){moved=true;manual()}
+   if(event.pointerType==='mouse')canvas.style.cursor=activePointers.size&&moved?'grabbing':hit(event)?'pointer':'grab'
+  }
+  const choose=(event:PointerEvent)=>{
+   const end={x:event.clientX,y:event.clientY}
+   if(activePointers.size===1&&pointerStart?.id===event.pointerId&&!moved&&!isWarehouseDrag(pointerStart,end)){
+    const id=hit(event)
+    if(id){setSelected(id);focusProduct.current(id)}
+   }
+   activePointers.delete(event.pointerId)
+   if(!activePointers.size)pointerStart=undefined
+  }
+  const cancel=(event:PointerEvent)=>{activePointers.delete(event.pointerId);moved=true;if(!activePointers.size)pointerStart=undefined}
+  canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move)
+  canvas.addEventListener('pointerup',choose);canvas.addEventListener('pointercancel',cancel)
+  canvas.addEventListener('lostpointercapture',cancel)
+  canvas.addEventListener('wheel',manual,{passive:true})
+  const resize=()=>{
+   const width=host.clientWidth,height=host.clientHeight
+   if(!width||!height)return
+   camera.aspect=width/height;camera.updateProjectionMatrix()
+   renderer.setSize(width,height,false)
+   if(cameraMode==='rack'&&selectedRack)changeView(rackView(selectedRack.x,selectedRack.row,camera.aspect))
+   else if(cameraMode==='overview')changeView(overviewView(camera.aspect))
+   else draw()
+  }
   const observer=new ResizeObserver(resize);observer.observe(host);resize()
-  let frame=0
-  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-   const from=new THREE.Vector3(19,12,27),start=performance.now()
-   const animate=(time:number)=>{const progress=Math.min(1,(time-start)/800);camera.position.copy(from).lerp(targetPosition,1-Math.pow(1-progress,3));controls.update();draw();if(progress<1)frame=requestAnimationFrame(animate)}
-   frame=requestAnimationFrame(animate)
-  }
   return ()=>{
-   cancelAnimationFrame(frame);observer.disconnect();controls.removeEventListener('change',draw);controls.dispose()
-   renderer.domElement.removeEventListener('pointermove',move);renderer.domElement.removeEventListener('click',click)
+   stopMotion();observer.disconnect();controls.removeEventListener('change',draw);controls.dispose()
+   for(const [name,listener] of [['pointerdown',down],['pointermove',move],['pointerup',choose],['pointercancel',cancel],['lostpointercapture',cancel]] as const)canvas.removeEventListener(name,listener)
+   canvas.removeEventListener('wheel',manual)
+   focusProduct.current=()=>false;resetCamera.current=()=>{};renderScene.current=()=>{}
+   grid.geometry.dispose();grid.material.dispose()
    scene.traverse(object=>{if(object instanceof THREE.Mesh){object.geometry.dispose();const mats=Array.isArray(object.material)?object.material:[object.material];for(const mat of mats){if(mat instanceof THREE.MeshBasicMaterial&&mat.map)mat.map.dispose();mat.dispose()}}})
    renderer.dispose();host.removeChild(renderer.domElement);meshes.current.clear()
   }
  },[materials])
+ const selectFromList=(id:string,pointer:boolean)=>{
+  setSelected(id)
+  const focused=focusProduct.current(id),host=mount.current
+  if(focused&&pointer&&host&&window.matchMedia('(max-width: 850px)').matches&&host.getBoundingClientRect().bottom<80){
+   host.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+  }
+ }
  useEffect(()=>{for(const [id,mesh] of meshes.current){const mat=mesh.material as THREE.MeshStandardMaterial;mat.color.setHex(id===selected?0x0582ca:Number(mesh.userData.baseColor));mat.emissive.setHex(id===selected?0x412819:0)}renderScene.current()},[selected,materials])
  return <>
   <header className="page-head"><div><p className="eyebrow">ALMOXARIFADO</p><h1>Mapa do estoque</h1><p>Explore os setores e encontre produtos por corredor e prateleira.</p></div></header>
-  <div className="warehouse-layout"><section className="panel warehouse-view"><div className="panel-title"><div><h2>Sala de estoque</h2><p>Arraste para girar, use a roda para aproximar e clique nas caixas para ver o produto.</p></div><button type="button" className="icon-action" onClick={()=>resetCamera.current()} aria-label="Restaurar visão da sala" title="Restaurar visão"><RotateCcw size={18}/></button></div><div className="warehouse-canvas" role="group" aria-label="Visualização tridimensional do almoxarifado" ref={mount}>{error&&<div className="warehouse-fallback">{error}</div>}</div><div className="warehouse-legend"><span><i className="warehouse-normal"/>Saldo suficiente</span><span><i className="warehouse-low"/>Reposição necessária</span><span><i className="warehouse-selected"/>Selecionado</span></div></section>
+  <div className="warehouse-layout"><section className="panel warehouse-view"><div className="panel-title"><div><h2>Sala de estoque</h2><p>Arraste para girar, use a roda para aproximar e selecione um produto para ver a prateleira de frente.</p></div><button type="button" className="icon-action" onClick={()=>resetCamera.current()} aria-label="Restaurar visão da sala" title="Restaurar visão"><RotateCcw size={18}/></button></div><div className="warehouse-canvas" role="group" aria-label="Visualização tridimensional do almoxarifado" ref={mount}>{error&&<div className="warehouse-fallback">{error}</div>}</div><div className="warehouse-legend"><span><i className="warehouse-normal"/>Saldo suficiente</span><span><i className="warehouse-low"/>Reposição necessária</span><span><i className="warehouse-selected"/>Selecionado</span></div></section>
   <aside className="panel warehouse-detail" aria-live="polite"><div className="panel-title"><div><h2>Produto selecionado</h2><p>Consulte o endereço cadastrado para cada produto.</p></div><MousePointer2 size={20}/></div>{current?<><span className="badge green">{current.code||'Sem código'}</span><h3>{current.name}</h3><p><strong>Local:</strong> {current.location||'Sem localização cadastrada'}</p><p><strong>Saldo:</strong> {num(current.quantity)} {current.unit}</p><p><strong>Mínimo:</strong> {num(current.minimum)} {current.unit}</p><p><strong>Denominação:</strong> {spotFor(current)?.label||'Sem posição no mapa'}</p><NavLink className="button primary" to={'/materiais?item='+encodeURIComponent(current.id)}>Abrir cadastro</NavLink></>:<div className="warehouse-empty"><PackageSearch size={30}/><p>Clique numa caixa ou selecione um produto na lista.</p></div>}</aside></div>
-  <section className="panel warehouse-index"><div className="panel-title"><div><h2>Prateleiras e produtos</h2><p>{materials.length-unlocated} produtos posicionados · {unlocated} sem posição no mapa</p></div></div><div className="warehouse-list">{aisles.map(aisle=>{const entries=located.filter(x=>x.spot?.aisle===aisle.key);return <div className="warehouse-aisle" key={aisle.key}><h3>{aisle.key} · {aisle.name}</h3>{entries.length?entries.sort((a,b)=>a.spot!.number-b.spot!.number).map(({material,spot})=><button type="button" key={material.id} aria-pressed={selected===material.id} className={selected===material.id?'warehouse-item selected':'warehouse-item'} onClick={()=>setSelected(material.id)}><strong>{spot!.label}</strong><span>{material.name}</span><small>{num(material.quantity)} {material.unit}</small></button>):<p>Sem itens cadastrados.</p>}</div>})}{unlocated>0&&<div className="warehouse-aisle"><h3>Sem posição 3D</h3>{located.filter(x=>!x.spot).map(({material})=><button type="button" key={material.id} aria-pressed={selected===material.id} className="warehouse-item" onClick={()=>setSelected(material.id)}><strong>Sem posição</strong><span>{material.name}</span><small>{material.location||'Local não informado'}</small></button>)}</div>}</div></section>
+  <section className="panel warehouse-index"><div className="panel-title"><div><h2>Prateleiras e produtos</h2><p>{materials.length-unlocated} produtos posicionados · {unlocated} sem posição no mapa</p></div></div><div className="warehouse-list">{aisles.map(aisle=>{const entries=located.filter(x=>x.spot?.aisle===aisle.key);return <div className="warehouse-aisle" key={aisle.key}><h3>{aisle.key} · {aisle.name}</h3>{entries.length?entries.sort((a,b)=>a.spot!.number-b.spot!.number).map(({material,spot})=><button type="button" key={material.id} aria-pressed={selected===material.id} className={selected===material.id?'warehouse-item selected':'warehouse-item'} onClick={e=>selectFromList(material.id,e.detail>0)}><strong>{spot!.label}</strong><span>{material.name}</span><small>{num(material.quantity)} {material.unit}</small></button>):<p>Sem itens cadastrados.</p>}</div>})}{unlocated>0&&<div className="warehouse-aisle"><h3>Sem posição 3D</h3>{located.filter(x=>!x.spot).map(({material})=><button type="button" key={material.id} aria-pressed={selected===material.id} className="warehouse-item" onClick={()=>setSelected(material.id)}><strong>Sem posição</strong><span>{material.name}</span><small>{material.location||'Local não informado'}</small></button>)}</div>}</div></section>
  </>
 }

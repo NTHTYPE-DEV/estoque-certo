@@ -1,0 +1,60 @@
+import {describe,expect,it} from 'vitest'
+import {PerspectiveCamera,Vector3} from 'three'
+import {aislePositions,floorSize,isWarehouseDrag,overviewView,rackDepth,rackFrameHeight,rackView,rackWidth,rowPositions,warehouseFov,type WarehouseView} from '../src/warehouse-view'
+
+function cameraFor(view:WarehouseView,aspect:number){
+ const camera=new PerspectiveCamera(warehouseFov,aspect,.1,450)
+ camera.position.set(view.position.x,view.position.y,view.position.z)
+ camera.zoom=view.zoom
+ camera.lookAt(view.target.x,view.target.y,view.target.z)
+ camera.updateProjectionMatrix()
+ camera.updateMatrixWorld(true)
+ return camera
+}
+
+describe('Warehouse spacing and framing',()=>{
+ it('widens the walkable gaps without changing the row and aisle count',()=>{
+  expect(aislePositions).toHaveLength(5)
+  expect(rowPositions).toHaveLength(5)
+  for(let i=1;i<aislePositions.length;i++)expect(aislePositions[i]-aislePositions[i-1]-rackWidth).toBeGreaterThan(2.5)
+  for(let i=1;i<rowPositions.length;i++)expect(rowPositions[i]-rowPositions[i-1]-rackDepth).toBeGreaterThan(5)
+ })
+
+ it.each([1.8,1,.7,.35])('centers and frames the whole rack without passing through the next row at aspect %s',aspect=>{
+  for(const x of aislePositions)for(const [row,z] of rowPositions.entries()){
+   const view=rackView(x,row,aspect)
+   expect(view.position.x).toBe(view.target.x)
+   expect(view.position.y).toBe(view.target.y)
+   expect(view.position.z).toBeGreaterThan(view.target.z)
+   if(row+1<rowPositions.length)expect(view.position.z).toBeLessThan(rowPositions[row+1]-rackDepth/2)
+   const camera=cameraFor(view,aspect)
+   for(const cx of [x-rackWidth/2,x+rackWidth/2])for(const y of [0,rackFrameHeight])for(const cz of [z-rackDepth/2,z+rackDepth/2]){
+    const point=new Vector3(cx,y,cz).project(camera)
+    expect(Math.abs(point.x)).toBeLessThan(.9)
+    expect(Math.abs(point.y)).toBeLessThan(.9)
+    expect(point.z).toBeGreaterThan(-1)
+    expect(point.z).toBeLessThan(1)
+   }
+  }
+ })
+
+ it('widens the lens on portrait screens rather than moving into the next row',()=>{
+  expect(rackView(0,0,.55).zoom).toBeLessThan(rackView(0,0,1.8).zoom)
+ })
+
+ it.each([1.8,.7,.35])('fits the entire overview at aspect %s',aspect=>{
+  const camera=cameraFor(overviewView(aspect),aspect)
+  const edge=floorSize/2
+  for(const x of [-edge,edge])for(const y of [-.25,4])for(const z of [-edge,edge]){
+   const point=new Vector3(x,y,z).project(camera)
+   expect(Math.abs(point.x)).toBeLessThan(1)
+   expect(Math.abs(point.y)).toBeLessThan(1)
+   expect(point.z).toBeLessThan(1)
+  }
+ })
+
+ it('does not treat a small pointer wobble as a drag',()=>{
+  expect(isWarehouseDrag({x:10,y:10},{x:14,y:14})).toBe(false)
+  expect(isWarehouseDrag({x:10,y:10},{x:16,y:16})).toBe(true)
+ })
+})
