@@ -126,3 +126,24 @@
  .login-screen .login-form .button.primary{min-height:48px;margin:4px 0 5px}
  .login-screen .login-form .login-switch{min-height:44px}
 }
+
+/* Como no checkout da Renova: a própria borda indica foco e erro. */
+.login-screen .login-form input {
+ border-width:2px;
+}
+.login-screen .login-form input:not([aria-invalid="true"]){
+ box-shadow:none;
+}
+.login-screen .login-form input:focus,
+.login-screen .login-form input:focus-visible,
+.login-screen .login-form input:focus:not([aria-invalid="true"]){
+ outline:none;
+ box-shadow:none;
+ border-color:#11633f;
+}
+.login-screen .login-form input[aria-invalid="true"],
+.login-screen .login-form input[aria-invalid="true"]:focus,
+.login-screen .login-form input[aria-invalid="true"]:focus-visible{
+ border-color:#9a342f;
+ box-shadow:none;
+}
