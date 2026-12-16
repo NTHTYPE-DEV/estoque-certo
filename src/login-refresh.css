@@ -1,6 +1,6 @@
 .login-screen{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100svh}
 .login-photo{position:relative;min-height:100%;overflow:hidden;background:#184737}
-.login-photo img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:center}
+.login-photo img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:center bottom}
 .login-screen .login-area{padding:36px 28px;background:radial-gradient(ellipse at 25% 20%,#286649,#123c2d 73%)}
 .login-screen .login-form{width:min(100%,405px);padding:clamp(22px,4vw,40px);background:#f6fbf7;border:1px solid #d6e9db;border-radius:24px;box-shadow:0 24px 65px #081e1560}
 .login-screen .login-form .brand{margin-bottom:25px;color:#123b2c}
@@ -17,9 +17,7 @@
 .connection-notice span{font-size:14px}
 @media(max-width:760px){.login-screen{grid-template-columns:1fr}.login-photo{display:none}.login-screen .login-area{padding:24px 16px}}
 
-/* O efeito de raio X e os símbolos já fazem parte da foto. */
-.login-photo:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#071d19 0%,transparent 24%,transparent 68%,#063224c0 100%);opacity:.55}
-.login-photo-arc{position:absolute;z-index:1;left:-19%;bottom:0;width:138%;height:clamp(38px,10vh,95px);border-radius:50% 50% 0 0/100% 100% 0 0;background:linear-gradient(95deg,#1bb77b,#087351);box-shadow:0 -8px 45px #06352335}
+.login-photo-arc{display:none}
 .login-screen .login-form>p:not(.eyebrow){color:#486258}
 .login-screen .login-form input[aria-invalid="true"]{border-color:#ae3b37}
 .login-toast-region{position:fixed;z-index:95;right:clamp(12px,2vw,28px);top:calc(clamp(12px,2vw,28px) + env(safe-area-inset-top));width:min(360px,calc(100vw - 24px));pointer-events:none}
@@ -36,5 +34,4 @@
  .login-screen{grid-template-rows:clamp(160px,27svh,230px) 1fr}
  .login-photo{display:block}
  .login-photo img{object-position:center 39%}
- .login-photo-arc{height:26px}
 }
