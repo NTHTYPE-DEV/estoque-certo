@@ -1,6 +1,8 @@
 .login-screen{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100svh}
-.login-photo{position:relative;min-height:100%;overflow:hidden;background:#184737}
-.login-photo img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:center bottom}
+.login-photo{position:relative;isolation:isolate;min-width:0;overflow:hidden;background:#0f3029}
+/* O fundo preenche o espaço extra sem cortar a foto principal. */
+.login-photo::before{content:"";position:absolute;inset:-24px;z-index:-1;background:linear-gradient(#082b2570,#082b2580),url('/estoque-raio-x.webp') center/cover no-repeat;filter:blur(18px)}
+.login-photo img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;object-position:center bottom}
 .login-screen .login-area{padding:36px 28px;background:radial-gradient(ellipse at 25% 20%,#286649,#123c2d 73%)}
 .login-screen .login-form{width:min(100%,405px);padding:clamp(22px,4vw,40px);background:#f6fbf7;border:1px solid #d6e9db;border-radius:24px;box-shadow:0 24px 65px #081e1560}
 .login-screen .login-form .brand{margin-bottom:25px;color:#123b2c}
@@ -15,7 +17,7 @@
 .connection-status{position:fixed;z-index:90;left:16px;right:16px;bottom:16px;pointer-events:none;display:flex;justify-content:center}
 .connection-notice{display:grid;gap:4px;max-width:100%;padding:13px 18px;border-radius:12px;border:1px solid #f0cf8d;background:#fff6e1;color:#50360a;box-shadow:0 8px 26px #161b1638}
 .connection-notice span{font-size:14px}
-@media(max-width:760px){.login-screen{grid-template-columns:1fr}.login-photo{display:none}.login-screen .login-area{padding:24px 16px}}
+@media(max-width:760px){.login-screen{grid-template-columns:1fr}.login-screen .login-area{padding:24px 16px}}
 
 .login-photo-arc{display:none}
 .login-screen .login-form>p:not(.eyebrow){color:#486258}
@@ -31,7 +33,6 @@
 @keyframes login-toast-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.login-toast{animation:none}}
 @media(max-width:760px){
- .login-screen{grid-template-rows:clamp(160px,27svh,230px) 1fr}
- .login-photo{display:block}
- .login-photo img{object-position:center 39%}
+ .login-screen{grid-template-rows:clamp(230px,39svh,360px) minmax(min-content,1fr)}
+ .login-photo img{object-position:center}
 }
