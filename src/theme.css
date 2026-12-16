@@ -147,3 +147,36 @@ html{scrollbar-color:#687c70 #e5ece8}
 .app .mobile-bar .brand .brand-icon {
   color: #008249;
 }
+
+/* Menu do painel: verde-petróleo e seleção em menta. */
+.app .sidebar{
+  color:#f0faf6;
+  background:
+    radial-gradient(ellipse at 12% 0%,#28645275,transparent 46%),
+    linear-gradient(165deg,#19443e 0%,#10352f 52%,#0c2825 100%);
+  border-right:1px solid #365f56;
+}
+.app .sidebar,.app .sidebar nav{scrollbar-color:#6c9c90 transparent}
+.app .sidebar .nav-section+.nav-section{border-top-color:#86bdad37}
+.app .sidebar .nav-section-title{color:#a8d8c9}
+.app .sidebar nav a{border-radius:11px;color:#edf8f3}
+.app .sidebar nav a svg{color:#b5ded1}
+.app .sidebar nav a:hover{background:#346359;color:#fff}
+.app .sidebar nav a.active,.app .sidebar nav a[aria-current="page"]{
+  background:linear-gradient(110deg,#d3f6e8,#a2dfc7);
+  color:#113c32;
+  box-shadow:inset 0 0 0 1px #e4fff1b3,0 3px 7px #071b1726;
+}
+.app .sidebar nav a.active svg,.app .sidebar nav a[aria-current="page"] svg{color:#176247}
+.app .sidebar nav a:focus-visible{outline:2px solid #f2fff7;outline-offset:1px}
+.app .sidebar nav a[aria-current="page"]:focus-visible{outline-color:#195847;outline-offset:-3px}
+.app .sidebar .sidebar-bottom{border-top-color:#86bdad40}
+.app .sidebar .avatar{background:#315d52;color:#d6f4e7}
+.app .sidebar .account span{color:#b4d4c9}
+.app .sidebar .sidebar-bottom .icon-btn{color:#d1eee3;border-radius:8px}
+.app .sidebar .sidebar-bottom .icon-btn:hover{background:#346359;color:#fff}
+@media(forced-colors:active){
+  .app .sidebar,.app .sidebar nav{scrollbar-color:auto}
+  .app .sidebar nav a[aria-current="page"]{background:Highlight;color:HighlightText}
+  .app .sidebar nav a[aria-current="page"] svg{color:HighlightText}
+}
