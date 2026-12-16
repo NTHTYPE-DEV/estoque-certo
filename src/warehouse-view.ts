@@ -30,9 +30,34 @@ const dot=(a:Point3,b:Point3)=>a.x*b.x+a.y*b.y+a.z*b.z
 const normalized=(v:Point3)=>{const length=Math.hypot(v.x,v.y,v.z);return {x:v.x/length,y:v.y/length,z:v.z/length}}
 const cross=(a:Point3,b:Point3)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x})
 
+export const cameraPresets=[
+ {key:'overview',label:'Visão geral'},
+ {key:'front',label:'Frente'},
+ {key:'left',label:'Lateral esquerda'},
+ {key:'right',label:'Lateral direita'},
+ {key:'first-aisle',label:'Primeiro corredor (A)'},
+ {key:'last-aisle',label:'Último corredor (E)'}
+] as const
+export type CameraPreset = (typeof cameraPresets)[number]['key']
+
 export function overviewView(aspect:number):WarehouseView{
+ return fitWarehouse(aspect,{x:.58,y:.55,z:.84})
+}
+
+export function cameraPresetView(preset:CameraPreset,aspect:number):WarehouseView{
+ switch(preset){
+  case 'front':return fitWarehouse(aspect,{x:0,y:.48,z:1})
+  case 'left':return fitWarehouse(aspect,{x:-1,y:.65,z:.24})
+  case 'right':return fitWarehouse(aspect,{x:1,y:.65,z:.24})
+  case 'first-aisle':return rackView(aislePositions[0],rowPositions.length-1,aspect)
+  case 'last-aisle':return rackView(aislePositions[aislePositions.length-1],rowPositions.length-1,aspect)
+  default:return overviewView(aspect)
+ }
+}
+
+function fitWarehouse(aspect:number,direction:Point3):WarehouseView{
  const target={x:0,y:1.5,z:0}
- const back=normalized({x:.58,y:.55,z:.84})
+ const back=normalized(direction)
  const right=normalized(cross({x:0,y:1,z:0},back))
  const up=cross(back,right)
  const edge=floorSize/2
