@@ -2,6 +2,23 @@
 .login-photo{position:relative;isolation:isolate;min-width:0;overflow:hidden;background:#0f3029}
 .login-photo img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:center 42%}
 .login-screen .login-photo picture{position:absolute;inset:0;display:block}
+.login-screen .login-photo:has(.login-tablet-preview){container-type:inline-size}
+.login-tablet-preview{display:none}
+@container (min-width: 560px){
+ .login-tablet-preview{
+  display:grid;gap:3px;position:absolute;z-index:2;left:min(75%,calc(100% - 172px));top:46%;width:157px;
+  transform:translateY(-100%);padding:9px 11px;box-sizing:border-box;
+  border:1px solid #65e2aaad;border-radius:10px;
+  background:#123f32ed;color:#f0fff7;box-shadow:0 8px 24px #081f18a6;
+  line-height:1.2;text-align:left;pointer-events:none;
+ }
+ .login-tablet-preview::after{
+  content:"";position:absolute;top:100%;left:12px;border:5px solid transparent;border-top-color:#65e2aaad;
+ }
+ .login-tablet-preview>span{font-size:8px;letter-spacing:.13em;font-weight:750;color:#a9f2c9}
+ .login-tablet-preview>strong{font-size:14px}
+ .login-tablet-preview>small{font-size:9px;color:#cef5e2}
+}
 /* A divisão separa dois tratamentos da mesma foto. */
 .login-screen .login-photo picture::before,
 .login-screen .login-photo picture::after{
