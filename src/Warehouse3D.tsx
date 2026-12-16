@@ -2,11 +2,11 @@ import {useEffect,useRef,useState} from 'react'
 import {NavLink} from 'react-router-dom'
 import * as THREE from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {MousePointer2,PackageSearch,RotateCcw} from 'lucide-react'
+import {Camera,MousePointer2,PackageSearch} from 'lucide-react'
 import type {Material} from './domain'
 import {need,num} from './domain'
 import './warehouse-3d.css'
-import {aislePositions,floorSize,isWarehouseDrag,overviewView,rackView,rackWidth,rowPositions,warehouseFov} from './warehouse-view'
+import {aislePositions,cameraPresets,cameraPresetView,floorSize,isWarehouseDrag,rackView,rackWidth,rowPositions,warehouseFov,type CameraPreset} from './warehouse-view'
 
 type Spot={aisle:'A'|'B'|'C'|'D'|'E';number:number;label:string}
 const slotsPerRow=6
@@ -42,7 +42,8 @@ export function Warehouse3D({materials}:{materials:Material[]}){
  const viewPanel=useRef<HTMLElement>(null)
  const meshes=useRef(new Map<string,THREE.Mesh>())
  const renderScene=useRef<()=>void>(()=>{})
- const resetCamera=useRef<()=>void>(()=>{})
+ const setCamera=useRef<(preset:CameraPreset)=>void>(()=>{})
+ const [activeCamera,setActiveCamera]=useState<CameraPreset|null>('overview')
  const focusProduct=useRef<(id:string)=>boolean>(()=>false)
  const [selected,setSelected]=useState('')
  const [error,setError]=useState('')
@@ -67,7 +68,9 @@ export function Warehouse3D({materials}:{materials:Material[]}){
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)')
   let frame=0
   type View=ReturnType<typeof rackView>
-  let cameraMode:'overview'|'rack'|'manual'='overview'
+  let cameraMode:'preset'|'rack'|'manual'='preset'
+  let cameraPreset:CameraPreset='overview'
+  setActiveCamera(cameraPreset)
   let selectedRack:{x:number;row:number}|undefined
   const stopMotion=()=>{cancelAnimationFrame(frame);frame=0}
   const changeView=(view:View,animate=false)=>{
@@ -90,15 +93,17 @@ export function Warehouse3D({materials}:{materials:Material[]}){
    }
    frame=requestAnimationFrame(step)
   }
-  resetCamera.current=()=>{
-   cameraMode='overview';selectedRack=undefined
-   changeView(overviewView(camera.aspect),true)
+  setCamera.current=preset=>{
+   cameraMode='preset';cameraPreset=preset;selectedRack=undefined
+   setActiveCamera(preset)
+   // Direct cuts avoid flying through shelves between opposite views.
+   changeView(cameraPresetView(preset,camera.aspect))
   }
   const mapBounds=new Map<string,{x:number;row:number}>()
   focusProduct.current=id=>{
    const rack=mapBounds.get(id)
    if(!rack)return false
-   cameraMode='rack';selectedRack=rack
+   cameraMode='rack';selectedRack=rack;setActiveCamera(null)
    changeView(rackView(rack.x,rack.row,camera.aspect),true)
    return true
   }
@@ -154,7 +159,7 @@ export function Warehouse3D({materials}:{materials:Material[]}){
   let pointerStart:{id:number;x:number;y:number}|undefined
   const activePointers=new Set<number>()
   let moved=false
-  const manual=()=>{stopMotion();cameraMode='manual'}
+  const manual=()=>{stopMotion();if(cameraMode!=='manual'){cameraMode='manual';setActiveCamera(null)}}
   const down=(event:PointerEvent)=>{
    stopMotion()
    activePointers.add(event.pointerId)
@@ -187,7 +192,7 @@ export function Warehouse3D({materials}:{materials:Material[]}){
    camera.aspect=width/height;camera.updateProjectionMatrix()
    renderer.setSize(width,height,false)
    if(cameraMode==='rack'&&selectedRack)changeView(rackView(selectedRack.x,selectedRack.row,camera.aspect))
-   else if(cameraMode==='overview')changeView(overviewView(camera.aspect))
+   else if(cameraMode==='preset')changeView(cameraPresetView(cameraPreset,camera.aspect))
    else draw()
   }
   const observer=new ResizeObserver(resize);observer.observe(host);resize()
@@ -195,7 +200,7 @@ export function Warehouse3D({materials}:{materials:Material[]}){
    stopMotion();observer.disconnect();controls.removeEventListener('change',draw);controls.dispose()
    for(const [name,listener] of [['pointerdown',down],['pointermove',move],['pointerup',choose],['pointercancel',cancel],['lostpointercapture',cancel]] as const)canvas.removeEventListener(name,listener)
    canvas.removeEventListener('wheel',manual)
-   focusProduct.current=()=>false;resetCamera.current=()=>{};renderScene.current=()=>{}
+   focusProduct.current=()=>false;setCamera.current=()=>{};renderScene.current=()=>{}
    grid.geometry.dispose();grid.material.dispose()
    scene.traverse(object=>{if(object instanceof THREE.Mesh){object.geometry.dispose();const mats=Array.isArray(object.material)?object.material:[object.material];for(const mat of mats){if(mat instanceof THREE.MeshBasicMaterial&&mat.map)mat.map.dispose();mat.dispose()}}})
    renderer.dispose();host.removeChild(renderer.domElement);meshes.current.clear()
@@ -211,7 +216,7 @@ export function Warehouse3D({materials}:{materials:Material[]}){
  useEffect(()=>{for(const [id,mesh] of meshes.current){const mat=mesh.material as THREE.MeshStandardMaterial;mat.color.setHex(id===selected?0x0582ca:Number(mesh.userData.baseColor));mat.emissive.setHex(id===selected?0x412819:0)}renderScene.current()},[selected,materials])
  return <>
   <header className="page-head"><div><p className="eyebrow">ALMOXARIFADO</p><h1>Mapa do estoque</h1><p>Explore os setores e encontre produtos por corredor e prateleira.</p></div></header>
-  <div className="warehouse-layout"><section className="panel warehouse-view" ref={viewPanel}><div className="panel-title warehouse-map-title"><div><h2>Sala de estoque</h2><p>Arraste para girar, use a roda para aproximar e selecione um produto para ver a prateleira de frente.</p></div><button type="button" className="warehouse-reset" onClick={()=>resetCamera.current()} disabled={!!error}><RotateCcw size={17} aria-hidden="true"/>Voltar à visão geral</button></div><div className="warehouse-canvas" role="group" aria-label="Visualização tridimensional do almoxarifado" ref={mount}>{error&&<div className="warehouse-fallback">{error}</div>}</div><div className="warehouse-legend"><span><i className="warehouse-normal"/>Saldo suficiente</span><span><i className="warehouse-low"/>Reposição necessária</span><span><i className="warehouse-selected"/>Selecionado</span></div></section>
+  <div className="warehouse-layout"><section className="panel warehouse-view" ref={viewPanel}><div className="panel-title warehouse-map-title"><div><h2>Sala de estoque</h2><p>Arraste para girar, use a roda para aproximar e selecione um produto para ver a prateleira de frente.</p></div></div>{!error&&<div className="warehouse-camera" role="group" aria-label="Posições da câmera"><span className="warehouse-camera-title"><Camera size={18} aria-hidden="true"/>Câmeras</span><div className="warehouse-camera-list">{cameraPresets.map(({key,label})=><button key={key} type="button" className="warehouse-reset" aria-pressed={activeCamera===key} onClick={()=>setCamera.current(key)}>{label}</button>)}</div></div>}<div className="warehouse-canvas" role="group" aria-label="Visualização tridimensional do almoxarifado" ref={mount}>{error&&<div className="warehouse-fallback">{error}</div>}</div><div className="warehouse-legend"><span><i className="warehouse-normal"/>Saldo suficiente</span><span><i className="warehouse-low"/>Reposição necessária</span><span><i className="warehouse-selected"/>Selecionado</span></div></section>
   <aside className="panel warehouse-detail" aria-live="polite"><div className="panel-title"><div><h2>Produto selecionado</h2><p>Consulte o endereço cadastrado para cada produto.</p></div><MousePointer2 size={20}/></div>{current?<><span className="badge green">{current.code||'Sem código'}</span><h3>{current.name}</h3><p><strong>Local:</strong> {current.location||'Sem localização cadastrada'}</p><p><strong>Saldo:</strong> {num(current.quantity)} {current.unit}</p><p><strong>Mínimo:</strong> {num(current.minimum)} {current.unit}</p><p><strong>Denominação:</strong> {spotFor(current)?.label||'Sem posição no mapa'}</p><NavLink className="button primary" to={'/materiais?item='+encodeURIComponent(current.id)}>Abrir cadastro</NavLink></>:<div className="warehouse-empty"><PackageSearch size={30}/><p>Clique numa caixa ou selecione um produto na lista.</p></div>}</aside></div>
   <section className="panel warehouse-index"><div className="panel-title"><div><h2>Prateleiras e produtos</h2><p>{materials.length-unlocated} produtos posicionados · {unlocated} sem posição no mapa</p></div></div><div className="warehouse-list">{aisles.map(aisle=>{const entries=located.filter(x=>x.spot?.aisle===aisle.key);return <div className="warehouse-aisle" key={aisle.key}><h3>{aisle.key} · {aisle.name}</h3>{entries.length?entries.sort((a,b)=>a.spot!.number-b.spot!.number).map(({material,spot})=><button type="button" key={material.id} aria-pressed={selected===material.id} className={selected===material.id?'warehouse-item selected':'warehouse-item'} onClick={e=>selectFromList(material.id,e.detail>0)}><strong>{spot!.label}</strong><span>{material.name}</span><small>{num(material.quantity)} {material.unit}</small></button>):<p>Sem itens cadastrados.</p>}</div>})}{unlocated>0&&<div className="warehouse-aisle"><h3>Sem posição 3D</h3>{located.filter(x=>!x.spot).map(({material})=><button type="button" key={material.id} aria-pressed={selected===material.id} className="warehouse-item" onClick={()=>setSelected(material.id)}><strong>Sem posição</strong><span>{material.name}</span><small>{material.location||'Local não informado'}</small></button>)}</div>}</div></section>
  </>
