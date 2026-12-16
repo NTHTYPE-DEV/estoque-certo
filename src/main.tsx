@@ -49,6 +49,15 @@ function OfflineNotice(){
  const online=useOnlineStatus()
  return <div className="connection-status" role="status" aria-live="polite">{!online&&<div className="connection-notice"><strong>Sem conexão com a internet</strong><span>Confira o Wi-Fi ou os dados móveis e tente novamente ao reconectar.</span></div>}</div>
 }
+function LoginSkeleton(){
+ return <div className="login-loading" role="status" aria-label="Carregando sua sessão">
+  <div className="login-skeleton" aria-hidden="true">
+   <span className="skeleton-brand"/><span className="skeleton-title"/><span className="skeleton-copy"/>
+   <span className="skeleton-label"/><span className="skeleton-field"/>
+   <span className="skeleton-label"/><span className="skeleton-field"/><span className="skeleton-submit"/>
+  </div>
+ </div>
+}
 function App(){
  const [session,setSession]=useState<Session|null>(null),[loading,setLoading]=useState(true)
  const [sessionIssue,setSessionIssue]=useState(false)
@@ -69,7 +78,7 @@ function App(){
   }).catch(()=>{if(mounted&&!initialEventSeen){window.clearTimeout(timer);setSessionIssue(true)}})
   return()=>{mounted=false;window.clearTimeout(timer);listener.subscription.unsubscribe()}
  },[])
- if(loading)return <><OfflineNotice/><div className="center">{sessionIssue?<div className="setup"><h1>Não foi possível abrir sua sessão</h1><p>Confira a conexão e tente novamente.</p><button type="button" className="button primary" onClick={()=>window.location.reload()}>Tentar novamente</button></div>:<span role="status">Carregando...</span>}</div></>
+ if(loading)return <><OfflineNotice/>{sessionIssue?<div className="center"><div className="setup"><h1>Não foi possível abrir sua sessão</h1><p>Confira a conexão e tente novamente.</p><button type="button" className="button primary" onClick={()=>window.location.reload()}>Tentar novamente</button></div></div>:<LoginSkeleton/>}</>
  if(!configured||!db)return <div className="center"><div className="setup"><Brand/><h1>Conecte seu banco de dados</h1><p>O projeto está preparado para usar o Supabase. Configure o arquivo <code>.env</code> e execute a migração indicada no README.</p><p>Os dados não são simulados: após a configuração, o login e os registros usarão o banco conectado.</p></div></div>
  return <><OfflineNotice/>{session?<BrowserRouter><Workspace session={session}/></BrowserRouter>:<Login/>}</>
 }
@@ -115,13 +124,14 @@ function Login(){
    else setToast({kind:'error',title:feedback.title,detail:feedback.detail})
   }finally{window.clearTimeout(slowTimer);pending.current=false;setBusy(false);setSlow(false)}
  }
+ const headline=creating?'Criar sua conta':'Entrar na sua conta'
  return <div className="login-screen">
   <div className="login-photo" aria-hidden="true">
    <picture><source media="(min-width: 761px) and (aspect-ratio > 4/5)" srcSet={loginPhoto}/><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" fetchPriority="high"/></picture>
   </div>
   <div className="login-area">
    <form className="login-form" noValidate onSubmit={submit}>
-    <Brand/><p className="eyebrow">BEM-VINDO</p><h2>{creating?'Criar sua conta':'Entrar na sua conta'}</h2>
+    <Brand/><p className="eyebrow">BEM-VINDO</p><h2 className="login-lettering" key={headline} aria-label={headline}>{headline.split(' ').map((word,index)=><React.Fragment key={index}>{index>0?' ':null}<span aria-hidden="true" style={{animationDelay:`${90+index*115}ms`}}>{word}</span></React.Fragment>)}</h2>
     <p>{creating?'Use seu e-mail para começar a organizar seus materiais.':'Acesse o painel para acompanhar seu estoque.'}</p>
     <label>E-mail<input ref={emailRef} id="login-email" name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required placeholder="seu@email.com" aria-invalid={invalid==='email'||undefined} aria-describedby={invalid==='email'?'login-feedback':undefined} onChange={clearFeedback}/></label>
     <label>Senha<input ref={passwordRef} key={creating?'signup':'signin'} id="login-password" name="password" type="password" required autoComplete={creating?'new-password':'current-password'} placeholder="Sua senha" aria-invalid={invalid==='password'||undefined} aria-describedby={invalid==='password'?'login-feedback':undefined} onChange={clearFeedback}/></label>
