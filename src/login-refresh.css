@@ -32,7 +32,11 @@
 .login-toast button:hover{background:#152e1510}
 @keyframes login-toast-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.login-toast{animation:none}}
+/* Só o desktop mantém a ilustração. A página ainda pode rolar em telas baixas. */
+@media(min-width:761px){
+ .login-photo{position:sticky;top:0;align-self:start;height:100vh;height:100svh}
+}
 @media(max-width:760px){
- .login-screen{grid-template-rows:clamp(230px,39svh,360px) minmax(min-content,1fr)}
- .login-photo img{object-position:center}
+ .login-screen{grid-template-rows:minmax(min-content,1fr)}
+ .login-photo{display:none}
 }
