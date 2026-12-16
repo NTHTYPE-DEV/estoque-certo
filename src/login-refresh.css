@@ -1,10 +1,8 @@
 .login-screen{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100svh}
 .login-photo{position:relative;isolation:isolate;min-width:0;overflow:hidden;background:#0f3029}
-/* O fundo preenche o espaço extra sem cortar a foto principal. */
-.login-photo::before{content:"";position:absolute;inset:-24px;z-index:-1;background:linear-gradient(#082b2570,#082b2580),url('/estoque-raio-x.webp') center/cover no-repeat;filter:blur(18px)}
-.login-photo img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;object-position:center bottom}
+.login-photo img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:center 42%}
 .login-screen .login-area{padding:36px 28px;background:radial-gradient(ellipse at 25% 20%,#286649,#123c2d 73%)}
-.login-screen .login-form{width:min(100%,405px);padding:clamp(22px,4vw,40px);background:#f6fbf7;border:1px solid #d6e9db;border-radius:24px;box-shadow:0 24px 65px #081e1560}
+.login-screen .login-form{width:min(100%,405px);padding:clamp(22px,4vw,40px);background:#e8f4ec;background:linear-gradient(145deg,#f9fff5e8,#daefe2e3);border:1px solid #e8fff3ba;border-radius:24px;box-shadow:inset 0 1px 0 #ffffffb0,0 20px 52px #081e1550;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .login-screen .login-form .brand{margin-bottom:25px;color:#123b2c}
 .login-screen .login-form .brand-accent{color:#236649}
 .login-screen .login-form .brand-icon{background:#d7efdf;color:#19563c}
@@ -34,9 +32,10 @@
 @media (prefers-reduced-motion:reduce){.login-toast{animation:none}}
 /* Só o desktop mantém a ilustração. A página ainda pode rolar em telas baixas. */
 @media(min-width:761px){
+ .login-screen{grid-template-columns:min(54vw,66.6667vh,calc(100vw - 370px)) minmax(0,1fr);grid-template-columns:min(54vw,66.6667svh,calc(100vw - 370px)) minmax(0,1fr)}
  .login-photo{position:sticky;top:0;align-self:start;height:100vh;height:100svh}
 }
-@media(max-width:760px){
- .login-screen{grid-template-rows:minmax(min-content,1fr)}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ .login-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(min-content,1fr)}
  .login-photo{display:none}
 }
