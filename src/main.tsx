@@ -11,6 +11,8 @@ import {PurchasingPage} from './PurchasingPage'
 import {OrdersPage} from './OrdersPage'
 import {MovementAnalysis} from './MovementAnalysis'
 import './style.css'
+import loginPhoto from './login-photo'
+import './login-refresh.css'
 
 const visualPreviewCss = ".login-intro{position:relative;overflow:hidden;gap:24px;background:radial-gradient(ellipse at 65% 65%,#31735b,#12342b 73%)}.login-intro>.brand,.login-intro>div,.login-intro>small{position:relative;z-index:1}.login-intro .eyebrow{color:#a5f2cb!important}.login-visual{max-width:400px;width:100%;border:1px solid #bcf6d76b;border-radius:22px;background:#184b3cdf;backdrop-filter:blur(14px);box-shadow:0 18px 55px #09241968;padding:10px}.login-visual svg{display:block;width:100%;height:auto}.mobile-bar{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 24px;background:#f7faf8ed;color:#223b31;border-bottom:1px solid #d9e8df;backdrop-filter:blur(14px)}.mobile-bar .brand{color:#153c32}.mobile-bar .brand-accent{color:#287a55}.mobile-bar .icon-btn{color:#194936}.mobile-bar .panel-label{font-weight:700}.mobile-toggle,.mobile-brand,.menu-shade{display:none!important}.sidebar{background:#18382fea;backdrop-filter:blur(14px);border-right:1px solid #ffffff26}.sidebar nav{min-height:0;overflow:auto;overflow-x:hidden}.sidebar nav a.active,.sidebar nav a:hover{background:#31594b}.sidebar nav a.active{box-shadow:inset 3px 0 #9ce6b7}.sidebar nav a svg,.sidebar .brand-icon{flex:none}.sidebar .brand-icon,.mobile-bar .brand-icon{background:#c6f2d4;color:#185236}.sidebar .brand-accent{color:#a9ebbd}@media(min-width:761px){.app.rail .sidebar{width:76px;padding-inline:12px}.app.rail main{margin-left:76px}.app.rail .sidebar .brand>span:nth-child(2),.app.rail .sidebar .nav-label,.app.rail .sidebar .nav-section-title,.app.rail .sidebar .account,.app.rail .sidebar .avatar{display:none}.app.rail .sidebar nav a{justify-content:center;padding-inline:0}.app.rail .sidebar-bottom{justify-content:center}}@media(max-width:760px){.login-visual,.login-intro>div:not(.brand),.desktop-toggle,.panel-label{display:none!important}.login-intro{min-height:0;padding:21px 24px}.mobile-toggle,.mobile-brand{display:revert!important}.sidebar:not(.open){visibility:hidden}.menu-shade{display:block!important;position:fixed;inset:0;z-index:9;border:0;background:#112c24a6}.mobile-bar{height:58px;padding:0 17px}.mobile-brand>.brand{display:flex}}";
 import './login.css'
@@ -31,19 +33,35 @@ const field=(f:FormData,k:string)=>String(f.get(k)||'').trim()
 const today=()=>new Date().toLocaleDateString('en-CA')
 type AppLog={id:string;at:string;level:'info'|'error';message:string}
 function readAppLogs(userId:string):AppLog[]{try{const value=JSON.parse(localStorage.getItem('estoque-certo:logs:'+userId)||'[]');return Array.isArray(value)?value.filter(x=>x&&typeof x.id==='string'&&typeof x.at==='string'&&(x.level==='info'||x.level==='error')&&typeof x.message==='string').slice(0,100).map(x=>({...x,message:safeLogText(x.message)})):[]}catch{return []}}
+function useOnlineStatus(){
+ const [online,setOnline]=useState(()=>navigator.onLine)
+ useEffect(()=>{
+  const update=()=>setOnline(navigator.onLine)
+  window.addEventListener('online',update)
+  window.addEventListener('offline',update)
+  update()
+  return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update)}
+ },[])
+ return online
+}
+function OfflineNotice(){
+ const online=useOnlineStatus()
+ return <div className="connection-status" role="status" aria-live="polite">{!online&&<div className="connection-notice"><strong>Sem conexão com a internet</strong><span>Confira o Wi-Fi ou os dados móveis e tente novamente ao reconectar.</span></div>}</div>
+}
 function App(){
  const [session,setSession]=useState<Session|null>(null),[loading,setLoading]=useState(true)
  useEffect(()=>{if(!db){setLoading(false);return} db.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data}=db.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>data.subscription.unsubscribe()},[])
  if(loading)return <div className="center">Carregando...</div>
  if(!configured||!db)return <div className="center"><div className="setup"><Brand/><h1>Conecte seu banco de dados</h1><p>O projeto está preparado para usar o Supabase. Configure o arquivo <code>.env</code> e execute a migração indicada no README.</p><p>Os dados não são simulados: após a configuração, o login e os registros usarão o banco conectado.</p></div></div>
- if(!session)return <Login/>
- return <BrowserRouter><Workspace session={session}/></BrowserRouter>
+ return <><OfflineNotice/>{session?<BrowserRouter><Workspace session={session}/></BrowserRouter>:<Login/>}</>
 }
 function Brand(){return <div className="brand"><span className="brand-icon"><PackageCheck size={22}/></span><span>estoque<span className="brand-accent">certo</span><small>GESTÃO INTELIGENTE</small></span></div>}
 function Login(){
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[creating,setCreating]=useState(false)
  async function submit(e:React.FormEvent<HTMLFormElement>){
-  e.preventDefault();setBusy(true);setError('');setNotice('')
+  e.preventDefault();setError('');setNotice('')
+  if(!navigator.onLine)return
+  setBusy(true)
   const f=new FormData(e.currentTarget),email=field(f,'email'),password=field(f,'password')
   try {
    if(creating){
@@ -56,10 +74,14 @@ function Login(){
     const {error}=await db!.auth.signInWithPassword({email,password})
     if(error) throw error
    }
-  } catch(e){setError(creating?'Não foi possível cadastrar. Confira o e-mail, a senha e se o cadastro está habilitado no Supabase.':'Não foi possível entrar. Confira seu e-mail e senha.')}
+  } catch(e){
+   if(!navigator.onLine)return
+   if(e instanceof Error&&e.name==='AuthRetryableFetchError'){
+    setError('Não foi possível conectar ao Estoque Certo. Confira sua internet e tente novamente.')
+   } else setError(creating?'Não foi possível cadastrar. Confira o e-mail, a senha e se o cadastro está habilitado no Supabase.':'Não foi possível entrar. Confira seu e-mail e senha.')}
   finally{setBusy(false)}
  }
- return <div className="login-screen"><style>{visualPreviewCss}</style><div className="login-intro"><Brand/><div><p className="eyebrow">ESTOQUE CERTO</p><h1>Decisões melhores começam com um estoque organizado.</h1><p>Controle materiais, identifique prioridades e compare fornecedores em um só lugar.</p></div><figure className="login-visual" aria-hidden="true"><svg viewBox="0 0 360 167" fill="none"><path d="M34 136h288M52 132V35h120v97M190 132V24h116v108M52 68h120M52 102h120M190 56h116M190 95h116" stroke="#8eceab" strokeWidth="3" strokeLinecap="round"/><g fill="#93e2b3"><rect x="62" y="45" width="27" height="22" rx="4"/><rect x="95" y="43" width="29" height="24" rx="4"/><rect x="202" y="67" width="34" height="27" rx="4"/><rect x="242" y="64" width="47" height="30" rx="4"/><rect x="72" y="111" width="39" height="20" rx="4"/><rect x="118" y="110" width="42" height="21" rx="4"/><rect x="257" y="33" width="33" height="22" rx="4"/></g><g fill="#eddb95"><rect x="134" y="77" width="29" height="24" rx="4"/><rect x="69" y="76" width="52" height="25" rx="4"/><rect x="202" y="104" width="49" height="27" rx="4"/></g><circle cx="302" cy="118" r="27" fill="#c8f4d7"/><path d="m289 118 9 8 16-18" stroke="#175538" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/></svg></figure><small>Projeto Integrador · IFSC</small></div><div className="login-area"><form className="login-form" onSubmit={submit}><p className="eyebrow">BEM-VINDO</p><h2>{creating?'Criar sua conta':'Entrar na sua conta'}</h2><p>{creating?'Use seu e-mail para começar a organizar seus materiais.':'Acesse o painel para acompanhar seu estoque.'}</p><label>E-mail<input id="login-email" name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required placeholder="seu@email.com"/></label><label>Senha<input key={creating?'signup':'signin'} id="login-password" name="password" type="password" required minLength={creating?6:1} autoComplete={creating?'new-password':'current-password'} placeholder="Sua senha"/></label>{error&&<div className="notice error" role="alert">{error}</div>}{notice&&<div className="notice success" role="status">{notice}</div>}<button disabled={busy} className="button primary">{busy?'Aguarde...':creating?'Criar conta':'Entrar'}</button><button className="login-switch" type="button" onClick={()=>{setCreating(!creating);setError('');setNotice('')}}>{creating?'Já tenho conta. Entrar':'Primeiro acesso? Criar conta'}</button></form></div></div>
+ return <div className="login-screen"><style>{visualPreviewCss}</style><div className="login-photo"><img src={loginPhoto} alt="" fetchPriority="high"/></div><div className="login-area"><form className="login-form" onSubmit={submit}><Brand/><p className="eyebrow">BEM-VINDO</p><h2>{creating?'Criar sua conta':'Entrar na sua conta'}</h2><p>{creating?'Use seu e-mail para começar a organizar seus materiais.':'Acesse o painel para acompanhar seu estoque.'}</p><label>E-mail<input id="login-email" name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required placeholder="seu@email.com"/></label><label>Senha<input key={creating?'signup':'signin'} id="login-password" name="password" type="password" required minLength={creating?6:1} autoComplete={creating?'new-password':'current-password'} placeholder="Sua senha"/></label>{error&&<div className="notice error" role="alert">{error}</div>}{notice&&<div className="notice success" role="status">{notice}</div>}<button disabled={busy} className="button primary">{busy?'Aguarde...':creating?'Criar conta':'Entrar'}</button><button className="login-switch" type="button" onClick={()=>{setCreating(!creating);setError('');setNotice('')}}>{creating?'Já tenho conta. Entrar':'Primeiro acesso? Criar conta'}</button></form></div></div>
 }
 function Workspace({session}:{session:Session}){
  const [materials,setMaterials]=useState<Material[]>([]),[suppliers,setSuppliers]=useState<Supplier[]>([]),[offers,setOffers]=useState<Offer[]>([]),[movements,setMovements]=useState<Movement[]>([]),[message,setMessage]=useState(''),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[modal,setModal]=useState(''),[editing,setEditing]=useState<Material|null>(null),[editingSupplier,setEditingSupplier]=useState<Supplier|null>(null),[modalMaterialId,setModalMaterialId]=useState(''),[modalCode,setModalCode]=useState(''),[menu,setMenu]=useState(false),[rail,setRail]=useState(false),[logs,setLogs]=useState<AppLog[]>(()=>readAppLogs(session.user.id))
