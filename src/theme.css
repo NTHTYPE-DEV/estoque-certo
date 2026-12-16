@@ -86,3 +86,41 @@ html{scrollbar-color:#687c70 #e5ece8}
 .notice.error,.notice.success{font-weight:700}
 .purchase-info .hint{background:#fff4d6;color:#684400;border-color:#ead092}
 .purchase-info .hint svg{flex:none;color:#866000}
+
+/* Navegação do painel: os rótulos devem ser tão legíveis quanto os ícones. */
+.app .sidebar nav a {
+  min-height: 44px;
+  gap: 10px;
+  padding: 8px 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #eff9f3;
+}
+.app .sidebar nav a .nav-label {
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+}
+.app .sidebar .nav-section-title {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  color: #a4ebbd;
+}
+.app .sidebar nav a svg { color: #a9d8bf; }
+.app .sidebar nav a:hover { background: #315b4c; color: #fff; }
+.app .sidebar nav a.active,
+.app .sidebar nav a[aria-current="page"] {
+  background: #1e6549;
+  color: #fff;
+  font-weight: 800;
+  box-shadow: inset 3px 0 #a0f1bb;
+}
+.app .sidebar nav a.active svg { color: #cbfadc; }
+.app .sidebar nav a:focus-visible { outline-offset: -2px; }
+.app .mobile-bar .panel-label { font-size: 17px; font-weight: 800; color: #174b37; }
+@media(max-width:760px){.app .mobile-bar .mobile-brand .brand{font-size:20px;font-weight:800}}
