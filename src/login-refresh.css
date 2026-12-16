@@ -1,6 +1,12 @@
 .login-screen{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100svh}
 .login-photo{position:relative;isolation:isolate;min-width:0;overflow:hidden;background:#0f3029}
 .login-photo img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:center 42%}
+.login-screen .login-photo picture{position:absolute;inset:0;display:block}
+/* O vermelho marca o antes sem invadir a metade organizada da foto. */
+.login-screen .login-photo picture::after{
+ content:"";position:absolute;inset:0 50% 0 0;pointer-events:none;
+ background:linear-gradient(90deg,#9b182b75 0%,#aa20364d 34%,#aa203623 71%,#aa203600 100%);
+}
 /* Camadas do vidro restritas ao lado do formulário; a foto fica intacta. */
 .login-screen .login-area {
  padding:36px 28px;
