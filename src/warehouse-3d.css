@@ -13,3 +13,9 @@
  .warehouse-view .warehouse-map-title{align-items:flex-start}
  .warehouse-map-title>div{flex-basis:auto}
 }
+
+.warehouse-camera{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:0 0 12px}
+.warehouse-camera-title{display:inline-flex;align-items:center;min-height:44px;gap:7px;font-weight:750}
+.warehouse-camera-list{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+.warehouse-reset[aria-pressed=true]{background:#23563b;color:#fff;border-color:#23563b}
+.warehouse-reset[aria-pressed=true]:hover{background:#18452e;color:#fff}
