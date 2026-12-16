@@ -27,7 +27,7 @@
 .login-screen .login-photo picture::after{
  inset:0 50% 0 0;
  background:linear-gradient(105deg,#7a1e2a56 0%,#8a24364a 42%,#6b253446 100%);
- box-shadow:inset -4px 0 #090e0f;
+ box-shadow:inset -4px 0 #35d7b1;
 }
 .login-screen .login-photo picture::before{
  inset:0 0 0 50%;
