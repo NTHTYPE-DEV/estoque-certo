@@ -124,3 +124,26 @@ html{scrollbar-color:#687c70 #e5ece8}
 .app .sidebar nav a:focus-visible { outline-offset: -2px; }
 .app .mobile-bar .panel-label { font-size: 17px; font-weight: 800; color: #174b37; }
 @media(max-width:760px){.app .mobile-bar .mobile-brand .brand{font-size:20px;font-weight:800}}
+ 
+/* Identidade compartilhada: símbolo sem placa; o quadrado pertence ao favicon.svg. */
+.brand .brand-icon,
+.login-screen .login-form .brand .brand-icon,
+.app .sidebar .brand .brand-icon,
+.app .mobile-bar .brand .brand-icon {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.brand .brand-accent,
+.brand .brand-icon,
+.app .sidebar .brand .brand-accent,
+.app .sidebar .brand .brand-icon {
+  color: #3ce780;
+}
+.login-screen .login-form .brand .brand-accent,
+.login-screen .login-form .brand .brand-icon,
+.app .mobile-bar .brand .brand-accent,
+.app .mobile-bar .brand .brand-icon {
+  color: #008249;
+}
