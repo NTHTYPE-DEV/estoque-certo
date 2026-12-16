@@ -12,7 +12,7 @@ import {PurchasingPage} from './PurchasingPage'
 import {OrdersPage} from './OrdersPage'
 import {MovementAnalysis} from './MovementAnalysis'
 import './style.css'
-const loginPhoto = '/estoque-raio-x.webp'
+const loginPhoto = '/estoque-raio-x-aberto.webp'
 import './login-refresh.css'
 
 const visualPreviewCss = ".login-intro{position:relative;overflow:hidden;gap:24px;background:radial-gradient(ellipse at 65% 65%,#31735b,#12342b 73%)}.login-intro>.brand,.login-intro>div,.login-intro>small{position:relative;z-index:1}.login-intro .eyebrow{color:#a5f2cb!important}.login-visual{max-width:400px;width:100%;border:1px solid #bcf6d76b;border-radius:22px;background:#184b3cdf;backdrop-filter:blur(14px);box-shadow:0 18px 55px #09241968;padding:10px}.login-visual svg{display:block;width:100%;height:auto}.mobile-bar{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 24px;background:#f7faf8ed;color:#223b31;border-bottom:1px solid #d9e8df;backdrop-filter:blur(14px)}.mobile-bar .brand{color:#153c32}.mobile-bar .brand-accent{color:#287a55}.mobile-bar .icon-btn{color:#194936}.mobile-bar .panel-label{font-weight:700}.mobile-toggle,.mobile-brand,.menu-shade{display:none!important}.sidebar{background:#18382fea;backdrop-filter:blur(14px);border-right:1px solid #ffffff26}.sidebar nav{min-height:0;overflow:auto;overflow-x:hidden}.sidebar nav a.active,.sidebar nav a:hover{background:#31594b}.sidebar nav a.active{box-shadow:inset 3px 0 #9ce6b7}.sidebar nav a svg,.sidebar .brand-icon{flex:none}.sidebar .brand-icon,.mobile-bar .brand-icon{background:#c6f2d4;color:#185236}.sidebar .brand-accent{color:#a9ebbd}@media(min-width:761px){.app.rail .sidebar{width:76px;padding-inline:12px}.app.rail main{margin-left:76px}.app.rail .sidebar .brand>span:nth-child(2),.app.rail .sidebar .nav-label,.app.rail .sidebar .nav-section-title,.app.rail .sidebar .account,.app.rail .sidebar .avatar{display:none}.app.rail .sidebar nav a{justify-content:center;padding-inline:0}.app.rail .sidebar-bottom{justify-content:center}}@media(max-width:760px){.login-visual,.login-intro>div:not(.brand),.desktop-toggle,.panel-label{display:none!important}.login-intro{min-height:0;padding:21px 24px}.mobile-toggle,.mobile-brand{display:revert!important}.sidebar:not(.open){visibility:hidden}.menu-shade{display:block!important;position:fixed;inset:0;z-index:9;border:0;background:#112c24a6}.mobile-bar{height:58px;padding:0 17px}.mobile-brand>.brand{display:flex}}";
@@ -127,7 +127,7 @@ function Login(){
  const headline=creating?'Criar sua conta':'Entrar na sua conta'
  return <div className="login-screen">
   <div className="login-photo" aria-hidden="true">
-   <picture><source media="(min-width: 761px) and (aspect-ratio > 4/5)" srcSet={loginPhoto}/><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" fetchPriority="high"/></picture>
+   <picture><source media="(min-width: 800px) and (min-aspect-ratio: 1/1)" srcSet={loginPhoto}/><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" fetchPriority="high"/></picture>
   </div>
   <div className="login-area">
    <form className="login-form" noValidate onSubmit={submit}>
