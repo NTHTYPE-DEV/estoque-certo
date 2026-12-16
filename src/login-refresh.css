@@ -147,3 +147,50 @@
  border-color:#9a342f;
  box-shadow:none;
 }
+
+/* Movimento do checkout Renova, com uma entrada mais calma no login. */
+.login-lettering span{display:inline-block}
+.login-loading{
+ min-height:100vh;
+ min-height:100svh;
+ display:grid;
+ place-items:center;
+ padding:20px 16px;
+ background:linear-gradient(150deg,#0c382c,#246c51 63%,#124031);
+}
+.login-skeleton{
+ width:min(100%,394px);
+ display:grid;
+ gap:12px;
+ border:1px solid #e5fff36e;
+ border-radius:22px;
+ padding:clamp(18px,6vw,34px);
+ background:#d7eee52b;
+}
+.login-skeleton span{display:block;background:#e0fff536;border-radius:8px}
+.login-skeleton .skeleton-brand{width:44%;height:26px;margin-bottom:8px}
+.login-skeleton .skeleton-title{width:73%;height:29px}
+.login-skeleton .skeleton-copy{width:91%;height:14px;margin-bottom:10px}
+.login-skeleton .skeleton-label{width:21%;height:13px}
+.login-skeleton .skeleton-field,.login-skeleton .skeleton-submit{height:48px;margin-bottom:5px}
+.login-skeleton .skeleton-submit{margin-top:5px}
+@media(prefers-reduced-motion:no-preference){
+ html:has(.login-screen){scroll-behavior:smooth}
+ .login-photo picture{animation:login-picture-in 1.55s cubic-bezier(.22,.61,.36,1) both}
+ .login-screen .login-form{animation:login-card-in 1.25s cubic-bezier(.22,.61,.36,1) both}
+ .login-screen .login-form:focus-within{animation:none}
+ .login-lettering span{animation:login-letter-in 1.12s cubic-bezier(.22,.61,.36,1) both}
+ .login-screen .login-form input{transition:border-color .22s ease,background-color .22s ease}
+ .login-screen .login-form .button.primary,.login-screen .login-switch{transition:background-color .25s ease,color .25s ease,transform .23s ease}
+ .login-screen .login-form .button.primary:not(:disabled):active{transform:translateY(1px)}
+ .login-skeleton{animation:login-skeleton-in .24s ease .18s both}
+ .login-skeleton span{animation:login-skeleton-pulse 1.75s ease-in-out infinite alternate}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .login-screen .login-form .button.primary:not(:disabled):hover{transform:translateY(-2px)}
+}
+@keyframes login-picture-in{from{opacity:.58}to{opacity:1}}
+@keyframes login-card-in{from{opacity:.76;translate:0 11px}to{opacity:1;translate:0 0}}
+@keyframes login-letter-in{from{opacity:.45;translate:0 5px}to{opacity:1;translate:0 0}}
+@keyframes login-skeleton-in{from{opacity:0}to{opacity:1}}
+@keyframes login-skeleton-pulse{from{opacity:.54}to{opacity:.95}}
