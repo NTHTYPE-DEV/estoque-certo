@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest'
 import {PerspectiveCamera,Vector3} from 'three'
-import {aislePositions,floorSize,isWarehouseDrag,overviewView,rackDepth,rackFrameHeight,rackView,rackWidth,rowPositions,warehouseFov,type WarehouseView} from '../src/warehouse-view'
+import {aislePositions,cameraPresets,cameraPresetView,floorSize,isWarehouseDrag,overviewView,rackDepth,rackFrameHeight,rackView,rackWidth,rowPositions,warehouseFov,type WarehouseView} from '../src/warehouse-view'
 
 function cameraFor(view:WarehouseView,aspect:number){
  const camera=new PerspectiveCamera(warehouseFov,aspect,.1,450)
@@ -64,5 +64,32 @@ describe('Warehouse spacing and framing',()=>{
  it('does not treat a small pointer wobble as a drag',()=>{
   expect(isWarehouseDrag({x:10,y:10},{x:14,y:14})).toBe(false)
   expect(isWarehouseDrag({x:10,y:10},{x:16,y:16})).toBe(true)
+ })
+})
+
+describe('Warehouse camera shortcuts',()=>{
+ it.each([1.8,.7,.35])('keeps the whole room visible in overview, front and both sides at aspect %s',aspect=>{
+  for(const {key} of cameraPresets.slice(0,4)){
+   const camera=cameraFor(cameraPresetView(key,aspect),aspect)
+   const edge=floorSize/2
+   for(const x of [-edge,edge])for(const y of [-.25,4])for(const z of [-edge,edge]){
+    const p=new Vector3(x,y,z).project(camera)
+    expect(Math.abs(p.x)).toBeLessThan(1)
+    expect(Math.abs(p.y)).toBeLessThan(1)
+    expect(Math.abs(p.z)).toBeLessThan(1)
+   }
+  }
+ })
+
+ it('faces the entrance or the selected side from outside the shelving',()=>{
+  expect(cameraPresetView('front',1).position.x).toBe(0)
+  expect(cameraPresetView('front',1).position.z).toBeGreaterThan(rowPositions[4])
+  expect(cameraPresetView('left',1).position.x).toBeLessThan(aislePositions[0])
+  expect(cameraPresetView('right',1).position.x).toBeGreaterThan(aislePositions[4])
+ })
+
+ it.each([1.8,.35])('jumps to the entrance rack of the actual first and last aisles at aspect %s',aspect=>{
+  expect(cameraPresetView('first-aisle',aspect)).toEqual(rackView(aislePositions[0],rowPositions.length-1,aspect))
+  expect(cameraPresetView('last-aisle',aspect)).toEqual(rackView(aislePositions[4],rowPositions.length-1,aspect))
  })
 })
