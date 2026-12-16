@@ -128,12 +128,11 @@ function Login(){
  return <div className="login-screen">
   <div className="login-photo" aria-hidden="true">
    <picture><source media="(min-width: 800px) and (min-aspect-ratio: 1/1)" srcSet={loginPhoto}/><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" fetchPriority="high"/></picture>
-   {new URLSearchParams(window.location.search).get('preview')==='tablet'&&
     <div className="login-tablet-preview">
      <span>ESTOQUE CERTO</span>
      <strong>Pedido pronto</strong>
      <small>Fechadura F01 · Prateleira A13</small>
-    </div>}
+    </div>
   </div>
   <div className="login-area">
    <form className="login-form" noValidate onSubmit={submit}>
