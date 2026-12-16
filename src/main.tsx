@@ -6,6 +6,7 @@ import QRCode from 'qrcode'
 import type {Session} from '@supabase/supabase-js'
 import {supabase,configured} from './supabase'
 import {safeLogText} from './privacy'
+import {describeLoginError,loginSlowMs,loginTimeoutMs} from './login-feedback'
 import {type Material,type Supplier,type Offer,type Movement,validateMaterial,nextStock,unitPrice,need,priority,num,money,estimateConsumption} from './domain'
 import {PurchasingPage} from './PurchasingPage'
 import {OrdersPage} from './OrdersPage'
@@ -50,8 +51,25 @@ function OfflineNotice(){
 }
 function App(){
  const [session,setSession]=useState<Session|null>(null),[loading,setLoading]=useState(true)
- useEffect(()=>{if(!db){setLoading(false);return} db.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data}=db.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>data.subscription.unsubscribe()},[])
- if(loading)return <div className="center">Carregando...</div>
+ const [sessionIssue,setSessionIssue]=useState(false)
+ useEffect(()=>{
+  if(!db){setLoading(false);return}
+  let mounted=true,initialEventSeen=false
+  const timer=window.setTimeout(()=>{if(mounted)setSessionIssue(true)},loginTimeoutMs)
+  const {data:listener}=db.auth.onAuthStateChange((_event,next)=>{
+   if(!mounted)return
+   initialEventSeen=true
+   setSession(next);setLoading(false);setSessionIssue(false);window.clearTimeout(timer)
+  })
+  void db.auth.getSession().then(({data,error})=>{
+   if(!mounted||initialEventSeen)return
+   window.clearTimeout(timer)
+   if(error){setSessionIssue(true);return}
+   setSession(data.session);setLoading(false);setSessionIssue(false)
+  }).catch(()=>{if(mounted&&!initialEventSeen){window.clearTimeout(timer);setSessionIssue(true)}})
+  return()=>{mounted=false;window.clearTimeout(timer);listener.subscription.unsubscribe()}
+ },[])
+ if(loading)return <><OfflineNotice/><div className="center">{sessionIssue?<div className="setup"><h1>Não foi possível abrir sua sessão</h1><p>Confira a conexão e tente novamente.</p><button type="button" className="button primary" onClick={()=>window.location.reload()}>Tentar novamente</button></div>:<span role="status">Carregando...</span>}</div></>
  if(!configured||!db)return <div className="center"><div className="setup"><Brand/><h1>Conecte seu banco de dados</h1><p>O projeto está preparado para usar o Supabase. Configure o arquivo <code>.env</code> e execute a migração indicada no README.</p><p>Os dados não são simulados: após a configuração, o login e os registros usarão o banco conectado.</p></div></div>
  return <><OfflineNotice/>{session?<BrowserRouter><Workspace session={session}/></BrowserRouter>:<Login/>}</>
 }
@@ -60,6 +78,8 @@ function Login(){
  const [toast,setToast]=useState<{title:string;detail?:string;kind:'error'|'success'}|null>(null)
  const [invalid,setInvalid]=useState<'email'|'password'|null>(null)
  const [busy,setBusy]=useState(false),[creating,setCreating]=useState(false)
+ const [slow,setSlow]=useState(false)
+ const pending=useRef(false)
  const emailRef=useRef<HTMLInputElement>(null),passwordRef=useRef<HTMLInputElement>(null)
  function clearFeedback(){setToast(null);setInvalid(null)}
  function invalidField(field:'email'|'password', title:string){
@@ -68,7 +88,7 @@ function Login(){
  }
  async function submit(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault()
-  if(busy)return
+  if(pending.current)return
   clearFeedback()
   const emailInput=emailRef.current,passwordInput=passwordRef.current
   const email=emailInput?.value.trim()??'',password=passwordInput?.value??''
@@ -77,7 +97,8 @@ function Login(){
   if(!password)return invalidField('password','Digite sua senha.')
   if(creating&&password.length<6)return invalidField('password','Use pelo menos 6 caracteres na senha.')
   if(!navigator.onLine)return
-  setBusy(true)
+  pending.current=true;setBusy(true);setSlow(false)
+  const slowTimer=window.setTimeout(()=>setSlow(true),loginSlowMs)
   try {
    if(creating){
     const {data,error}=await db!.auth.signUp({email,password})
@@ -89,20 +110,14 @@ function Login(){
    }
   }catch(error){
    if(!navigator.onLine)return
-   const authError=typeof error==='object'&&error!==null?error as {code?:string;name?:string;status?:number}:{}
-   if(authError.code==='email_address_invalid')invalidField('email','Confira o formato do seu e-mail.')
-   else if(authError.code==='weak_password')invalidField('password','Escolha uma senha mais forte.')
-   else if(authError.code==='invalid_credentials')setToast({kind:'error',title:'E-mail ou senha incorretos',detail:'Confira os dois campos e tente novamente.'})
-   else if(authError.code==='email_not_confirmed')setToast({kind:'error',title:'E-mail não confirmado',detail:'Abra o link de confirmação enviado para sua caixa de entrada.'})
-   else if(authError.status===429)setToast({kind:'error',title:'Muitas tentativas',detail:'Aguarde alguns minutos e tente de novo.'})
-   else if(authError.name==='AuthRetryableFetchError')setToast({kind:'error',title:'Não foi possível conectar',detail:'Confira a internet ou tente novamente em instantes.'})
-   else setToast({kind:'error',title:creating?'Não foi possível cadastrar':'Não foi possível entrar',detail:'Tente de novo em instantes.'})
-  }finally{setBusy(false)}
+   const feedback=describeLoginError(error,creating)
+   if(feedback.field)invalidField(feedback.field,feedback.title)
+   else setToast({kind:'error',title:feedback.title,detail:feedback.detail})
+  }finally{window.clearTimeout(slowTimer);pending.current=false;setBusy(false);setSlow(false)}
  }
  return <div className="login-screen">
   <div className="login-photo" aria-hidden="true">
-   <img src={loginPhoto} alt="" fetchPriority="high"/>
-   <div className="login-photo-arc"/>
+   <picture><source media="(min-width: 761px) and (aspect-ratio > 4/5)" srcSet={loginPhoto}/><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" fetchPriority="high"/></picture>
   </div>
   <div className="login-area">
    <form className="login-form" noValidate onSubmit={submit}>
@@ -110,7 +125,7 @@ function Login(){
     <p>{creating?'Use seu e-mail para começar a organizar seus materiais.':'Acesse o painel para acompanhar seu estoque.'}</p>
     <label>E-mail<input ref={emailRef} id="login-email" name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required placeholder="seu@email.com" aria-invalid={invalid==='email'||undefined} aria-describedby={invalid==='email'?'login-feedback':undefined} onChange={clearFeedback}/></label>
     <label>Senha<input ref={passwordRef} key={creating?'signup':'signin'} id="login-password" name="password" type="password" required autoComplete={creating?'new-password':'current-password'} placeholder="Sua senha" aria-invalid={invalid==='password'||undefined} aria-describedby={invalid==='password'?'login-feedback':undefined} onChange={clearFeedback}/></label>
-    <button disabled={busy} className="button primary">{busy?'Aguarde...':creating?'Criar conta':'Entrar'}</button>
+    <button disabled={busy} className="button primary" aria-live="polite">{busy?(slow?'A conexão está demorando…':'Aguarde...'):creating?'Criar conta':'Entrar'}</button>
     <button disabled={busy} className="login-switch" type="button" onClick={()=>{setCreating(!creating);clearFeedback()}}>{creating?'Já tenho conta. Entrar':'Primeiro acesso? Criar conta'}</button>
    </form>
   </div>
