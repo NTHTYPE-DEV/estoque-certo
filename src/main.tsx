@@ -57,31 +57,70 @@ function App(){
 }
 function Brand(){return <div className="brand"><span className="brand-icon"><PackageCheck size={22}/></span><span>estoque<span className="brand-accent">certo</span><small>GESTÃO INTELIGENTE</small></span></div>}
 function Login(){
- const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[creating,setCreating]=useState(false)
+ const [toast,setToast]=useState<{title:string;detail?:string;kind:'error'|'success'}|null>(null)
+ const [invalid,setInvalid]=useState<'email'|'password'|null>(null)
+ const [busy,setBusy]=useState(false),[creating,setCreating]=useState(false)
+ const emailRef=useRef<HTMLInputElement>(null),passwordRef=useRef<HTMLInputElement>(null)
+ function clearFeedback(){setToast(null);setInvalid(null)}
+ function invalidField(field:'email'|'password', title:string){
+  setInvalid(field);setToast({kind:'error',title})
+  ;(field==='email'?emailRef:passwordRef).current?.focus()
+ }
  async function submit(e:React.FormEvent<HTMLFormElement>){
-  e.preventDefault();setError('');setNotice('')
+  e.preventDefault()
+  if(busy)return
+  clearFeedback()
+  const emailInput=emailRef.current,passwordInput=passwordRef.current
+  const email=emailInput?.value.trim()??'',password=passwordInput?.value??''
+  if(!email)return invalidField('email','Digite seu e-mail.')
+  if(emailInput?.validity.typeMismatch)return invalidField('email','Digite um e-mail válido.')
+  if(!password)return invalidField('password','Digite sua senha.')
+  if(creating&&password.length<6)return invalidField('password','Use pelo menos 6 caracteres na senha.')
   if(!navigator.onLine)return
   setBusy(true)
-  const f=new FormData(e.currentTarget),email=field(f,'email'),password=field(f,'password')
   try {
    if(creating){
-    if(password.length<6) throw new Error('Use uma senha com pelo menos 6 caracteres.')
     const {data,error}=await db!.auth.signUp({email,password})
-    if(error) throw error
-    if(!data.session) setNotice('Cadastro solicitado. Confira seu e-mail para confirmar a conta; depois entre.')
-    else setNotice('Conta criada com sucesso.')
-   } else {
+    if(error)throw error
+    if(!data.session)setToast({kind:'success',title:'Confira seu e-mail',detail:'Confirme o cadastro antes de entrar.'})
+   }else{
     const {error}=await db!.auth.signInWithPassword({email,password})
-    if(error) throw error
+    if(error)throw error
    }
-  } catch(e){
+  }catch(error){
    if(!navigator.onLine)return
-   if(e instanceof Error&&e.name==='AuthRetryableFetchError'){
-    setError('Não foi possível conectar ao Estoque Certo. Confira sua internet e tente novamente.')
-   } else setError(creating?'Não foi possível cadastrar. Confira o e-mail, a senha e se o cadastro está habilitado no Supabase.':'Não foi possível entrar. Confira seu e-mail e senha.')}
-  finally{setBusy(false)}
+   const authError=typeof error==='object'&&error!==null?error as {code?:string;name?:string;status?:number}:{}
+   if(authError.code==='email_address_invalid')invalidField('email','Confira o formato do seu e-mail.')
+   else if(authError.code==='weak_password')invalidField('password','Escolha uma senha mais forte.')
+   else if(authError.code==='invalid_credentials')setToast({kind:'error',title:'E-mail ou senha incorretos',detail:'Confira os dois campos e tente novamente.'})
+   else if(authError.code==='email_not_confirmed')setToast({kind:'error',title:'E-mail não confirmado',detail:'Abra o link de confirmação enviado para sua caixa de entrada.'})
+   else if(authError.status===429)setToast({kind:'error',title:'Muitas tentativas',detail:'Aguarde alguns minutos e tente de novo.'})
+   else if(authError.name==='AuthRetryableFetchError')setToast({kind:'error',title:'Não foi possível conectar',detail:'Confira a internet ou tente novamente em instantes.'})
+   else setToast({kind:'error',title:creating?'Não foi possível cadastrar':'Não foi possível entrar',detail:'Tente de novo em instantes.'})
+  }finally{setBusy(false)}
  }
- return <div className="login-screen"><style>{visualPreviewCss}</style><div className="login-photo"><img src={loginPhoto} alt="" fetchPriority="high"/></div><div className="login-area"><form className="login-form" onSubmit={submit}><Brand/><p className="eyebrow">BEM-VINDO</p><h2>{creating?'Criar sua conta':'Entrar na sua conta'}</h2><p>{creating?'Use seu e-mail para começar a organizar seus materiais.':'Acesse o painel para acompanhar seu estoque.'}</p><label>E-mail<input id="login-email" name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required placeholder="seu@email.com"/></label><label>Senha<input key={creating?'signup':'signin'} id="login-password" name="password" type="password" required minLength={creating?6:1} autoComplete={creating?'new-password':'current-password'} placeholder="Sua senha"/></label>{error&&<div className="notice error" role="alert">{error}</div>}{notice&&<div className="notice success" role="status">{notice}</div>}<button disabled={busy} className="button primary">{busy?'Aguarde...':creating?'Criar conta':'Entrar'}</button><button className="login-switch" type="button" onClick={()=>{setCreating(!creating);setError('');setNotice('')}}>{creating?'Já tenho conta. Entrar':'Primeiro acesso? Criar conta'}</button></form></div></div>
+ return <div className="login-screen">
+  <div className="login-photo" aria-hidden="true">
+   <img src={loginPhoto} alt="" fetchPriority="high"/>
+   <img className="login-photo-digitized" src={loginPhoto} alt=""/>
+   <div className="login-photo-grid"><span/><span/><span/></div><div className="login-photo-arc"/>
+  </div>
+  <div className="login-area">
+   <form className="login-form" noValidate onSubmit={submit}>
+    <Brand/><p className="eyebrow">BEM-VINDO</p><h2>{creating?'Criar sua conta':'Entrar na sua conta'}</h2>
+    <p>{creating?'Use seu e-mail para começar a organizar seus materiais.':'Acesse o painel para acompanhar seu estoque.'}</p>
+    <label>E-mail<input ref={emailRef} id="login-email" name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required placeholder="seu@email.com" aria-invalid={invalid==='email'||undefined} aria-describedby={invalid==='email'?'login-feedback':undefined} onChange={clearFeedback}/></label>
+    <label>Senha<input ref={passwordRef} key={creating?'signup':'signin'} id="login-password" name="password" type="password" required autoComplete={creating?'new-password':'current-password'} placeholder="Sua senha" aria-invalid={invalid==='password'||undefined} aria-describedby={invalid==='password'?'login-feedback':undefined} onChange={clearFeedback}/></label>
+    <button disabled={busy} className="button primary">{busy?'Aguarde...':creating?'Criar conta':'Entrar'}</button>
+    <button disabled={busy} className="login-switch" type="button" onClick={()=>{setCreating(!creating);clearFeedback()}}>{creating?'Já tenho conta. Entrar':'Primeiro acesso? Criar conta'}</button>
+   </form>
+  </div>
+  <div className="login-toast-region" aria-live="polite" aria-atomic="true">{toast&&<div className={'login-toast login-toast--'+toast.kind}>
+   <span className="login-toast-icon" aria-hidden="true">{toast.kind==='error'?<CircleAlert size={19}/>:<Check size={19}/>}</span>
+   <div id="login-feedback"><strong>{toast.title}</strong>{toast.detail&&<p>{toast.detail}</p>}</div>
+   <button type="button" aria-label="Fechar aviso" onClick={clearFeedback}><X size={17}/></button>
+  </div>}</div>
+ </div>
 }
 function Workspace({session}:{session:Session}){
  const [materials,setMaterials]=useState<Material[]>([]),[suppliers,setSuppliers]=useState<Supplier[]>([]),[offers,setOffers]=useState<Offer[]>([]),[movements,setMovements]=useState<Movement[]>([]),[message,setMessage]=useState(''),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[modal,setModal]=useState(''),[editing,setEditing]=useState<Material|null>(null),[editingSupplier,setEditingSupplier]=useState<Supplier|null>(null),[modalMaterialId,setModalMaterialId]=useState(''),[modalCode,setModalCode]=useState(''),[menu,setMenu]=useState(false),[rail,setRail]=useState(false),[logs,setLogs]=useState<AppLog[]>(()=>readAppLogs(session.user.id))

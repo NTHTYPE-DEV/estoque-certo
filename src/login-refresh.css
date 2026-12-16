@@ -16,3 +16,32 @@
 .connection-notice{display:grid;gap:4px;max-width:100%;padding:13px 18px;border-radius:12px;border:1px solid #f0cf8d;background:#fff6e1;color:#50360a;box-shadow:0 8px 26px #161b1638}
 .connection-notice span{font-size:14px}
 @media(max-width:760px){.login-screen{grid-template-columns:1fr}.login-photo{display:none}.login-screen .login-area{padding:24px 16px}}
+
+/* A mesma cena, do estoque físico à sua leitura digital. */
+.login-photo:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#071d19 0%,transparent 24%,transparent 68%,#063224c0 100%);opacity:.55}
+.login-photo .login-photo-digitized{clip-path:inset(0 0 0 54%);filter:grayscale(1) brightness(.65) contrast(1.15)}
+.login-photo-grid{position:absolute;inset:0 0 0 54%;border-left:1px solid #5ef2f1c4;box-shadow:-4px 0 24px #21daea70;background:linear-gradient(150deg,#07393880,#04353bee),repeating-linear-gradient(0deg,transparent 0 27px,#87fff62b 28px 29px),repeating-linear-gradient(90deg,transparent 0 32px,#7df5f42e 33px 34px);background-blend-mode:multiply,normal,normal}
+.login-photo-grid span{position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid #ffd678;background:#b26f16;box-shadow:0 0 0 5px #ffc66042,0 0 22px 3px #ffb62f77;z-index:1}
+.login-photo-grid span:nth-child(1){top:27%;left:53%}
+.login-photo-grid span:nth-child(2){top:51%;left:18%}
+.login-photo-grid span:nth-child(3){top:64%;left:72%}
+.login-photo-arc{position:absolute;z-index:1;left:-19%;bottom:0;width:138%;height:clamp(38px,10vh,95px);border-radius:50% 50% 0 0/100% 100% 0 0;background:linear-gradient(95deg,#1bb77b,#087351);box-shadow:0 -8px 45px #06352335}
+.login-screen .login-form>p:not(.eyebrow){color:#486258}
+.login-screen .login-form input[aria-invalid="true"]{border-color:#ae3b37}
+.login-toast-region{position:fixed;z-index:95;right:clamp(12px,2vw,28px);top:calc(clamp(12px,2vw,28px) + env(safe-area-inset-top));width:min(360px,calc(100vw - 24px));pointer-events:none}
+.login-toast{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:10px;padding:12px 10px 12px 12px;border:1px solid #e9c6c3;border-left:4px solid #ac3532;border-radius:12px;background:#fff9f8;color:#53211c;box-shadow:0 8px 28px #09211835;pointer-events:auto;animation:login-toast-in .18s ease-out both}
+.login-toast--success{color:#15452f;border-color:#c3dfcf;border-left-color:#23754e;background:#f4fbf7}
+.login-toast strong{font-size:14px;line-height:1.35}
+.login-toast p{font-size:13px;line-height:1.4;margin:3px 0 0;color:inherit}
+.login-toast-icon{display:flex;padding-top:2px}
+.login-toast button{display:grid;place-items:center;min-width:36px;min-height:32px;margin:-4px -3px 0 0;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+.login-toast button:hover{background:#152e1510}
+@keyframes login-toast-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.login-toast{animation:none}}
+@media(max-width:760px){
+ .login-screen{grid-template-rows:clamp(108px,21svh,165px) 1fr}
+ .login-photo{display:block}
+ .login-photo img{object-position:center 42%}
+ .login-photo-arc{height:26px}
+ .login-photo-grid span{width:9px;height:9px}
+}
