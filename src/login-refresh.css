@@ -77,7 +77,8 @@
 @media (prefers-reduced-motion:reduce){.login-toast{animation:none}}
 /* Só o desktop mantém a ilustração. A página ainda pode rolar em telas baixas. */
 @media(min-width:761px){
- .login-screen{grid-template-columns:min(54vw,66.6667vh,calc(100vw - 370px)) minmax(0,1fr);grid-template-columns:min(54vw,66.6667svh,calc(100vw - 370px)) minmax(0,1fr)}
+ .login-screen{grid-template-columns:min(56vw,116vh,calc(100vw - 400px)) minmax(0,1fr);grid-template-columns:min(56vw,116svh,calc(100vw - 400px)) minmax(0,1fr)}
+ .login-photo img{object-position:center 34%}
  .login-photo{position:sticky;top:0;align-self:start;height:100vh;height:100svh}
 }
 @media(max-width:760px),(max-aspect-ratio:4/5){
